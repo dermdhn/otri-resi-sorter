@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .box { fill: #f4f2ed; stroke: #1e5b43; }
+    .side { fill: #e3ede7; stroke: #1e5b43; }
+    .tape { stroke: #1e5b43; }
+    @media (prefers-color-scheme: dark) {
+      .box { fill: #1a1f1c; stroke: #7fcca6; }
+      .side { fill: #1d3329; stroke: #7fcca6; }
+      .tape { stroke: #7fcca6; }
+    }
+  </style>
+  <g stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path class="side" d="M16 16.5 28 10.5V23L16 29z"/>
+    <path class="box" d="M4 10.5 16 16.5V29L4 23z"/>
+    <path class="box" d="M16 4.5 28 10.5 16 16.5 4 10.5z"/>
+    <path class="tape" fill="none" d="M10 7.5 22 13.5V19"/>
+  </g>
+</svg>

@@ -5,8 +5,13 @@ const r = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 const safe = (js) => js.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 
 const parser = r('./src/parser.js').replace(/^export\s+/gm, '');
+const dataUri = (p, type) => `data:${type};base64,${fs.readFileSync(new URL(p, import.meta.url)).toString('base64')}`;
 let html = r('./src/index.html');
 const parts = {
+  // Ikon tab ditanam sebagai data URI supaya tetap muncul saat dibuka offline
+  '/*__ICON_SVG__*/': dataUri('./src/icon.svg', 'image/svg+xml'),
+  '/*__ICON_PNG__*/': dataUri('./src/icon-32.png', 'image/png'),
+  '/*__ICON_APPLE__*/': dataUri('./src/apple-touch-icon.png', 'image/png'),
   '/*__STYLE__*/': r('./src/style.css'),
   '/*__PDF_WORKER__*/': safe(r('./node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js')),
   '/*__PDFJS__*/': safe(r('./node_modules/pdfjs-dist/legacy/build/pdf.min.js')),
