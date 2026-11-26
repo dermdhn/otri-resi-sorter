@@ -19,6 +19,17 @@ Tombol **Mode gelap** di kanan atas mengganti tema, dan pilihannya diingat di br
 - Pesanan campuran (lebih dari satu jenis barang) diletakkan di akhir tiap ekspedisi.
 - Di dalam satu kelompok, resi tetap mengikuti urutan aslinya.
 
+## Nomor pick dan riwayat
+- Nomor pick (mis. `PICK-000707158`) dibaca dari bagian bawah tiap resi. Nomor ini tampil di daftar file,
+  ringkasan, tabel resi, CSV, dan rekap cetak, dan bisa dipakai untuk mencari.
+- Panel "Nomor pick yang dicetak" memilih pick mana yang ikut masuk PDF hasil.
+- Setiap kali PDF terurut diunduh, riwayatnya tercatat: waktu, nomor pick, jumlah resi, file, dan daftar
+  nomor resi. Buka lewat tombol **Riwayat** di kanan atas.
+- Kalau resi yang dimuat sudah pernah dicetak, atau satu nomor resi muncul lebih dari sekali di file yang
+  dimuat, aplikasi memberi peringatan dan resinya masuk tab **Perlu dicek**.
+- Riwayat tersimpan di browser yang dipakai saja (100 catatan terakhir). Versi Vercel dan file HTML yang
+  dibuka langsung punya riwayat sendiri-sendiri.
+
 ## Resi terpotong atau halaman kosong
 Halaman tanpa nomor resi (lanjutan resi, termasuk halaman kosong) tidak pernah dilewati: halaman itu
 selalu ikut ke resi sebelumnya dan tersortir bersamanya. Kalau di halaman lanjutan ada baris barang,

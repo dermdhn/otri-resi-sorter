@@ -218,8 +218,12 @@ export function analyzePage({ items, width, height }, prevCols = null) {
   const result = {
     kind: items.length === 0 ? 'blank' : isLabel ? 'label' : 'continuation',
     resi: null, courier: null, service: null, orderNo: null, pickupCode: null,
-    totalQty: null, items: [], text,
+    pickNo: null, totalQty: null, items: [], text,
   };
+
+  // Nomor pick (batch picking gudang) tercetak di bagian bawah label, mis. PICK-000707158
+  const pick = items.find((i) => /^PICK-\d+$/i.test(i.str)) || (text.match(/\bPICK-\d+\b/i) && { str: text.match(/\bPICK-\d+\b/i)[0] });
+  if (pick) result.pickNo = pick.str.toUpperCase();
 
   // Resi: baris tepat di atas "Penerima"
   const penerimaIdx = lines.findIndex((l) => /^Penerima/i.test(l.text));
@@ -308,7 +312,7 @@ export async function parseDocument(pdf, fileIndex = 0, fileName = '', onProgres
         firstPage: p,
         pages: [ref],
         resi: a.resi, courier: a.courier, service: a.service,
-        orderNo: a.orderNo, pickupCode: a.pickupCode,
+        orderNo: a.orderNo, pickupCode: a.pickupCode, pickNo: a.pickNo,
         totalQty: a.totalQty,
         items: a.items,
         warnings: [],
@@ -320,11 +324,12 @@ export async function parseDocument(pdf, fileIndex = 0, fileName = '', onProgres
       if (a.items.length) mergeContinuationItems(cur, a.items);
       // Footer "Total Qty" ada di halaman terakhir resi → utamakan yang paling akhir
       if (a.totalQty != null) cur.totalQty = a.totalQty;
+      if (!cur.pickNo && a.pickNo) cur.pickNo = a.pickNo;
     } else {
       // Halaman tanpa resi di awal file: jangan dibuang, jadikan entri khusus untuk dicek manual
       cur = {
         id: `${fileIndex}-${p}`, fileIndex, fileName, firstPage: p, pages: [ref],
-        resi: null, courier: 'LAINNYA', service: null, orderNo: null, pickupCode: null,
+        resi: null, courier: 'LAINNYA', service: null, orderNo: null, pickupCode: null, pickNo: a.pickNo,
         totalQty: null, items: a.items, warnings: ['Halaman tanpa nomor resi di awal file'], orphan: true,
       };
       labels.push(cur);

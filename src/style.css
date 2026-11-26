@@ -241,6 +241,38 @@ body.on-start .skip { display: none; }
 
 .foot { border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; padding: 16px 0; background: var(--surface); }
 
+.appbar-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.nowrap { white-space: nowrap; }
+.pick { font-family: Consolas, "Cascadia Mono", ui-monospace, Menlo, monospace; font-size: 13px; }
+.callout + .callout { margin-top: -4px; }
+
+/* Jendela riwayat */
+.dlg { width: min(860px, calc(100% - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line-ctrl); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
+.dlg[open] { display: flex; flex-direction: column; }
+.dlg::backdrop { background: rgba(10, 20, 15, .45); }
+.dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 8px; }
+.dlg-head h2 { font-size: 18px; font-weight: 650; }
+.dlg-sub { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+.dlg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 4px 20px 12px; border-bottom: 1px solid var(--line); }
+.dlg-tools .search { padding-bottom: 0; }
+.dlg-body { padding: 14px 20px 20px; overflow: auto; }
+.hist { border: 1px solid var(--line); border-radius: var(--radius-lg); margin-bottom: 8px; overflow: hidden; }
+.hist > summary { list-style: none; display: grid; grid-template-columns: 150px minmax(0, 1fr) auto 28px; gap: 12px; align-items: center; min-height: 56px; padding: 8px 14px; }
+.hist > summary::-webkit-details-marker { display: none; }
+.hist > summary:hover { background: var(--surface-2); }
+.hist[open] > summary { background: var(--surface-2); border-bottom: 1px dashed var(--line-ctrl); }
+.hist[open] .chev { transform: rotate(180deg); }
+.hist-when { font-weight: 650; font-variant-numeric: tabular-nums; }
+.hist-picks { overflow-wrap: anywhere; }
+.hist-count { text-align: right; color: var(--muted); font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hist-hit { display: block; font-size: 12.5px; color: var(--brand-text); font-weight: 600; }
+.hist-body { padding: 12px 14px 14px; display: grid; gap: 10px; font-size: 14px; }
+.hist-body dl { margin: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 12px; }
+.hist-body dt { color: var(--muted); }
+.hist-body dd { margin: 0; overflow-wrap: anywhere; }
+.hist-resi { max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.hist-actions { display: flex; justify-content: flex-end; }
+
 /* Petunjuk saat file diseret ke jendela */
 .drop-hint { position: fixed; inset: 0; display: none; place-items: center; background: rgba(20, 40, 30, .28); z-index: 30; pointer-events: none; }
 .drop-hint span { background: var(--surface); color: var(--text); border: 2px dashed var(--brand); border-radius: var(--radius-lg); padding: 20px 28px; font-weight: 650; }
@@ -261,6 +293,11 @@ body.dragging.on-start .drop-hint { display: none; }
   .side { grid-template-columns: minmax(0, 1fr); }
   .drop { padding: 32px 16px; }
   .drop h2 { font-size: 19px; }
+  .hist > summary { grid-template-columns: minmax(0, 1fr) 28px; }
+  .hist-picks, .hist-count { grid-column: 1; text-align: left; }
+  .hist > summary .chev { grid-column: 2; grid-row: 1; }
+  .hist-body dl { grid-template-columns: minmax(0, 1fr); }
+  .dlg-head, .dlg-tools, .dlg-body { padding-left: 14px; padding-right: 14px; }
   .gcols { display: none; }
   .grp > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; }
   .g-no { display: none; }
@@ -278,6 +315,12 @@ body.dragging.on-start .drop-hint { display: none; }
   .grp .resi-table tr { padding: 8px 0; }
   .grp .resi-table td { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 3px 14px; text-align: left; white-space: normal; }
   .grp .resi-table td::before { content: attr(data-label); color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif; font-size: 12.5px; }
+}
+
+/* HP kecil: teks tombol bar atas disembunyikan secara visual, tetap terbaca pembaca layar */
+@media (max-width: 480px) {
+  .appbar-actions .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .appbar-actions .btn { width: 44px; padding: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

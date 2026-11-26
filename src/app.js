@@ -19,13 +19,21 @@
   // Label "+ FREE GIFT" sudah ditampilkan terpisah, jadi awalan yang sama di nama produk dibuang
   const giftName = (s) => cleanName(s).replace(/^\[?\s*FREE\s*GIFT\s*\]?\s*/i, '');
 
+  const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const pickKey = (l) => l.pickNo || '';
+  const pickLabel = (k) => k || 'Tanpa nomor pick';
+  const whenText = (iso) => new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
   const state = {
     files: [],
     labels: [],
     groups: [],
     courierOn: { SPX: true, 'J&T': true, SiCepat: true, LAINNYA: true },
+    pickOn: {},
     query: '',
     totalOutPages: 0,
+    // Satu sesi = satu kumpulan file yang dimuat; riwayat dicatat per sesi saat PDF diunduh
+    sessionId: newId(),
   };
 
   // ---------- Tema
@@ -131,6 +139,9 @@
   function rebuild() {
     state.labels = [];
     state.files.forEach((f, fi) => { for (const l of f.labels) { l.fileIndex = fi; state.labels.push(l); } });
+    // Kumpulan file berubah = batch cetak baru, jadi riwayatnya dicatat terpisah
+    state.sessionId = newId();
+    applyHistoryFlags();
     const has = state.files.length > 0;
     $('start').hidden = has;
     $('workspace').hidden = !has;
@@ -143,7 +154,8 @@
   function opts() {
     return { byCourier: $('optCourier').checked, ignoreGift: $('optGift').checked, separators: $('optSep').checked };
   }
-  const activeLabels = () => state.labels.filter((l) => state.courierOn[l.courier] !== false);
+  const activeLabels = () => state.labels.filter((l) => state.courierOn[l.courier] !== false && state.pickOn[pickKey(l)] !== false);
+  const needsCheck = (l) => l.warnings.length > 0 || !!l.printedBefore || l.dupCount > 1;
 
   function regroup() {
     const o = opts();
@@ -163,6 +175,7 @@
   // ---------- Render
   function render() {
     renderCourierFilter();
+    renderPickFilter();
     renderOutSummary();
     renderSummary();
     renderNotice();
@@ -174,7 +187,9 @@
   function renderFiles() {
     $('fileList').innerHTML = state.files.map((f) => {
       const n = f.labels.filter((l) => !l.orphan).length;
-      const meta = n ? `${fmt(n)} resi, ${fmt(f.pages)} halaman` : `Tidak ada resi terbaca di ${fmt(f.pages)} halaman`;
+      const picks = [...new Set(f.labels.map(pickKey).filter(Boolean))];
+      const pickText = picks.length === 1 ? `<span class="pick">${esc(picks[0])}</span>, ` : picks.length > 1 ? `${picks.length} nomor pick, ` : '';
+      const meta = n ? `${pickText}${fmt(n)} resi, ${fmt(f.pages)} halaman` : `Tidak ada resi terbaca di ${fmt(f.pages)} halaman`;
       return `<li><div style="min-width:0"><div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>` +
         `<div class="file-meta${n ? '' : ' warn'}">${meta}</div></div>` +
         `<button type="button" class="icon-btn" data-rm="${f.id}" aria-label="Hapus ${esc(f.name)}" title="Hapus file">` +
@@ -203,6 +218,21 @@
     }));
   }
 
+  function renderPickFilter() {
+    const keys = [...new Set(state.labels.map(pickKey))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+    $('pickFilter').innerHTML = keys.map((k) => {
+      const n = state.labels.filter((l) => pickKey(l) === k && !l.orphan).length;
+      return `<label class="check"><input type="checkbox" data-p="${esc(k)}" ${state.pickOn[k] !== false ? 'checked' : ''}>` +
+        `<span class="${k ? 'pick' : ''}">${esc(pickLabel(k))}</span><span class="n num">${fmt(n)} resi</span></label>`;
+    }).join('');
+    $('pickFilter').querySelectorAll('input').forEach((i) => i.addEventListener('change', () => {
+      state.pickOn[i.dataset.p] = i.checked;
+      regroup();
+      const again = [...$('pickFilter').querySelectorAll('input')].find((x) => x.dataset.p === i.dataset.p);
+      if (again) again.focus();
+    }));
+  }
+
   function renderOutSummary() {
     const all = state.groups.flatMap((g) => g.labels);
     const n = all.filter((l) => !l.orphan).length;
@@ -214,27 +244,46 @@
       `<dt>Halaman</dt><dd>${fmt(state.totalOutPages)}</dd>`;
     const none = all.length === 0;
     ['btnPdf', 'btnPdfSplit', 'btnCsv', 'btnPrint'].forEach((id) => { $(id).disabled = none || !!activeBtn; });
-    if (none) setStatus('Pilih minimal satu ekspedisi untuk membuat PDF.', true);
-    else if ($('status').classList.contains('warn') && /ekspedisi/.test($('status').textContent)) setStatus('');
+    if (none) setStatus('Centang minimal satu ekspedisi dan satu nomor pick untuk membuat PDF.', true);
+    else if ($('status').classList.contains('warn') && /Centang minimal/.test($('status').textContent)) setStatus('');
   }
 
   function renderSummary() {
     const ls = state.labels.filter((l) => !l.orphan);
     const pages = state.labels.reduce((s, l) => s + l.pages.length, 0);
     const parts = COURIER_ORDER.map((c) => [c, ls.filter((l) => l.courier === c).length]).filter(([, n]) => n);
+    const picks = [...new Set(ls.map(pickKey).filter(Boolean))].sort();
     $('summary').textContent = `${fmt(ls.length)} resi dari ${fmt(state.files.length)} file, ${fmt(pages)} halaman. ` +
-      parts.map(([c, n]) => `${COURIER_LABEL[c]} ${fmt(n)}`).join(', ') + '.';
+      parts.map(([c, n]) => `${COURIER_LABEL[c]} ${fmt(n)}`).join(', ') + '.' +
+      (picks.length ? ` Nomor pick: ${picks.join(', ')}.` : '');
   }
 
   function renderNotice() {
     const w = state.labels.filter((l) => l.warnings.length).length;
+    const before = state.labels.filter((l) => l.printedBefore);
+    const dup = state.labels.filter((l) => l.dupCount > 1);
     const cont = state.labels.filter((l) => l.pages.length > 1).length;
     const el = $('notice');
     if (!state.labels.length) { el.innerHTML = ''; return; }
+    let html = '';
+    if (before.length) {
+      const picks = [...new Set(before.map((l) => l.printedBefore.pick).filter(Boolean))];
+      const last = before.map((l) => l.printedBefore.at).sort().pop();
+      html += `<div class="callout warn" role="status"><span><strong>${fmt(new Set(before.map((l) => l.resi)).size)} resi sudah pernah dicetak</strong>` +
+        `${picks.length ? ` (${esc(picks.join(', '))})` : ''}, terakhir ${esc(whenText(last))}. Pastikan tidak dikemas dua kali.</span>` +
+        '<button type="button" class="btn btn-small" data-go-check>Lihat daftarnya</button></div>';
+    }
+    if (dup.length) {
+      html += `<div class="callout warn" role="status"><span><strong>${fmt(new Set(dup.map((l) => l.resi)).size)} nomor resi muncul lebih dari sekali</strong> di file yang dimuat, jadi akan tercetak dobel. Periksa apakah ada file yang termuat dua kali.</span>` +
+        '<button type="button" class="btn btn-small" data-go-check>Lihat daftarnya</button></div>';
+    }
     if (w) {
-      el.innerHTML = `<div class="callout warn" role="status"><span><strong>${fmt(w)} resi perlu dicek manual</strong> karena ada isi yang tidak terbaca lengkap.</span>` +
-        '<button type="button" class="btn btn-small" id="goCheck">Lihat daftarnya</button></div>';
-      $('goCheck').addEventListener('click', () => selectTab('tab-check', true));
+      html += `<div class="callout warn" role="status"><span><strong>${fmt(w)} resi perlu dicek manual</strong> karena ada isi yang tidak terbaca lengkap.</span>` +
+        '<button type="button" class="btn btn-small" data-go-check>Lihat daftarnya</button></div>';
+    }
+    if (html) {
+      el.innerHTML = html;
+      el.querySelectorAll('[data-go-check]').forEach((b) => b.addEventListener('click', () => selectTab('tab-check', true)));
     } else {
       el.innerHTML = `<div class="callout ok"><span>Semua resi terbaca lengkap dan Total Qty cocok dengan jumlah barang.` +
         `${cont ? ` ${fmt(cont)} resi punya halaman lanjutan dan tetap disortir bersama resinya.` : ''}</span></div>`;
@@ -245,7 +294,7 @@
     const q = state.query.trim().toUpperCase();
     if (!q) return true;
     if (g.sig.includes(q)) return true;
-    return g.labels.some((l) => (l.resi || '').toUpperCase().includes(q) || (l.orderNo || '').toUpperCase().includes(q));
+    return g.labels.some((l) => (l.resi || '').toUpperCase().includes(q) || (l.orderNo || '').toUpperCase().includes(q) || pickKey(l).includes(q));
   }
   const qtyOf = (g) => g.mainQty || g.qty;
   function groupTitle(g) {
@@ -255,6 +304,14 @@
     return g.mainName;
   }
   const itemsHtml = (l) => l.items.map((i) => `${esc(cleanName(i.name))} <b>×${i.qty}</b>`).join('<br>') || '<span class="flag">Tidak terbaca</span>';
+  // Semua catatan untuk satu resi: hasil baca label, riwayat cetak, dan resi ganda
+  function notesOf(l) {
+    const n = [...l.warnings];
+    if (l.printedBefore) n.push(`Sudah pernah dicetak ${whenText(l.printedBefore.at)}${l.printedBefore.pick ? ` (${l.printedBefore.pick})` : ''}`);
+    if (l.dupCount > 1) n.push(`Muncul ${l.dupCount} kali di file yang dimuat`);
+    return n;
+  }
+  const notesHtml = (l) => { const n = notesOf(l); return n.length ? `<div class="flag">${n.map(esc).join('<br>')}</div>` : ''; };
 
   const COLS = '<div class="gcols" aria-hidden="true"><span>No.</span><span>Barang</span><span>Qty/resi</span><span>Resi</span><span>Halaman</span><span></span></div>';
 
@@ -274,11 +331,12 @@
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </summary>
     <div class="tbl-scroll"><table class="resi-table">
-      <thead><tr><th class="r" scope="col">Hal. PDF</th><th scope="col">No. resi</th><th scope="col">No. pesanan</th><th scope="col">Isi paket</th><th scope="col">Asal</th></tr></thead>
+      <thead><tr><th class="r" scope="col">Hal. PDF</th><th scope="col">No. resi</th><th scope="col">No. pesanan</th><th scope="col">No. pick</th><th scope="col">Isi paket</th><th scope="col">Asal</th></tr></thead>
       <tbody>${g.labels.map((l) => `<tr>
         <td class="r" data-label="Hal. PDF"><div>${range(l.outPage, l.outPage + l.pages.length - 1)}</div></td>
-        <td class="mono" data-label="No. resi"><div>${esc(l.resi || 'Tidak terbaca')}${l.pages.length > 1 ? `<span class="tag">${l.pages.length} hal.</span>` : ''}${l.warnings.length ? `<div class="flag">${l.warnings.map(esc).join('<br>')}</div>` : ''}</div></td>
+        <td class="mono" data-label="No. resi"><div>${esc(l.resi || 'Tidak terbaca')}${l.pages.length > 1 ? `<span class="tag">${l.pages.length} hal.</span>` : ''}${notesHtml(l)}</div></td>
         <td class="mono" data-label="No. pesanan"><div>${esc(l.orderNo || '-')}</div></td>
+        <td class="mono nowrap" data-label="No. pick"><div>${esc(l.pickNo || '-')}</div></td>
         <td data-label="Isi paket"><div>${itemsHtml(l)}</div></td>
         <td class="src" data-label="Asal"><div>${esc(l.fileName)}, hal. ${l.pages.map((p) => p.pageIndex + 1).join(', ')}</div></td></tr>`).join('')}
       </tbody></table></div></details>`;
@@ -288,11 +346,11 @@
     const el = $('panel-groups');
     const gs = state.groups.filter(matches);
     if (!state.groups.length) {
-      el.innerHTML = '<div class="empty"><strong>Tidak ada resi untuk ditampilkan.</strong>Semua ekspedisi sedang tidak dicentang. Centang minimal satu di panel "Ekspedisi yang dicetak".</div>';
+      el.innerHTML = '<div class="empty"><strong>Tidak ada resi untuk ditampilkan.</strong>Tidak ada ekspedisi atau nomor pick yang dicentang. Centang minimal satu di panel "Ekspedisi yang dicetak" dan "Nomor pick yang dicetak".</div>';
       return;
     }
     if (!gs.length) {
-      el.innerHTML = `<div class="empty"><strong>Tidak ada yang cocok dengan "${esc(state.query)}".</strong>Coba kata lain dari nama barang, atau nomor resi lengkap.</div>`;
+      el.innerHTML = `<div class="empty"><strong>Tidak ada yang cocok dengan "${esc(state.query)}".</strong>Coba kata lain dari nama barang, nomor resi, atau nomor pick.</div>`;
       return;
     }
     const byCourier = opts().byCourier;
@@ -321,7 +379,7 @@
     const q = state.query.trim().toUpperCase();
     const all = productSummary(activeLabels());
     const rows = all.filter((p) => !q || p.name.toUpperCase().includes(q));
-    if (!all.length) { el.innerHTML = '<div class="empty"><strong>Belum ada barang.</strong>Centang minimal satu ekspedisi untuk melihat total barang.</div>'; return; }
+    if (!all.length) { el.innerHTML = '<div class="empty"><strong>Belum ada barang.</strong>Centang minimal satu ekspedisi dan satu nomor pick untuk melihat total barang.</div>'; return; }
     if (!rows.length) { el.innerHTML = `<div class="empty"><strong>Tidak ada barang yang cocok dengan "${esc(state.query)}".</strong>Coba kata lain.</div>`; return; }
     const total = rows.reduce((s, r) => s + r.pcs, 0);
     el.innerHTML = `<p class="res-summary" style="margin-bottom:10px">Jumlah yang perlu diambil dari rak untuk semua resi di PDF hasil.</p>
@@ -332,27 +390,28 @@
   }
 
   function checkTable(list, showWarn) {
-    return `<div class="panel-table tbl-scroll"><table class="resi-table"><thead><tr><th scope="col">No. resi</th><th scope="col">Ekspedisi</th><th scope="col">Isi terbaca</th><th scope="col">Asal</th><th class="r" scope="col">Hal. PDF</th>${showWarn ? '<th scope="col">Yang perlu dicek</th>' : ''}</tr></thead><tbody>
+    const active = new Set(activeLabels());
+    return `<div class="panel-table tbl-scroll"><table class="resi-table"><thead><tr><th scope="col">No. resi</th><th scope="col">Ekspedisi</th><th scope="col">No. pick</th><th scope="col">Isi terbaca</th><th scope="col">Asal</th><th class="r" scope="col">Hal. PDF</th>${showWarn ? '<th scope="col">Yang perlu dicek</th>' : ''}</tr></thead><tbody>
       ${list.map((l) => {
-        const inOut = l.outPage != null && state.courierOn[l.courier] !== false;
-        return `<tr><td class="mono">${esc(l.resi || 'Tidak terbaca')}</td><td>${esc(COURIER_LABEL[l.courier])}</td><td>${itemsHtml(l)}</td>
+        const inOut = l.outPage != null && active.has(l);
+        return `<tr><td class="mono">${esc(l.resi || 'Tidak terbaca')}</td><td>${esc(COURIER_LABEL[l.courier])}</td><td class="mono nowrap">${esc(l.pickNo || '-')}</td><td>${itemsHtml(l)}</td>
         <td class="src">${esc(l.fileName)}, hal. ${l.pages.map((p) => p.pageIndex + 1).join(', ')}</td>
         <td class="r">${inOut ? range(l.outPage, l.outPage + l.pages.length - 1) : 'tidak dicetak'}</td>
-        ${showWarn ? `<td class="flag">${l.warnings.map(esc).join('<br>')}</td>` : ''}</tr>`;
+        ${showWarn ? `<td class="flag">${notesOf(l).map(esc).join('<br>')}</td>` : ''}</tr>`;
       }).join('')}</tbody></table></div>`;
   }
 
   function renderCheck() {
     const el = $('panel-check');
-    const ws = state.labels.filter((l) => l.warnings.length);
-    const cont = state.labels.filter((l) => l.pages.length > 1 && !l.warnings.length);
+    const ws = state.labels.filter(needsCheck);
+    const cont = state.labels.filter((l) => l.pages.length > 1 && !needsCheck(l));
     $('checkCount').textContent = ws.length ? fmt(ws.length) : '';
     let html = '';
     if (ws.length) {
       html += `<div><h3 class="sub-head" style="margin-top:0">Perlu dicek manual (${fmt(ws.length)} resi)</h3>` +
-        '<p class="res-summary" style="margin-bottom:10px">Cocokkan dengan label fisiknya sebelum dikemas. Resi ini tetap ada di PDF hasil.</p>' + checkTable(ws, true) + '</div>';
+        '<p class="res-summary" style="margin-bottom:10px">Cocokkan dengan label fisiknya sebelum dikemas. Resi ini tetap ada di PDF hasil kecuali ekspedisi atau nomor pick-nya tidak dicentang.</p>' + checkTable(ws, true) + '</div>';
     } else {
-      html += '<div class="empty"><strong>Tidak ada yang perlu dicek.</strong>Semua resi terbaca lengkap dan Total Qty di tiap resi cocok dengan jumlah barang yang terbaca.</div>';
+      html += '<div class="empty"><strong>Tidak ada yang perlu dicek.</strong>Semua resi terbaca lengkap, Total Qty cocok, tidak ada resi ganda, dan belum ada yang pernah dicetak.</div>';
     }
     if (cont.length) {
       html += `<div class="section-gap"><h3>Resi lebih dari satu halaman (${fmt(cont.length)})</h3><p>Halaman lanjutannya ikut disortir dan dicetak tepat setelah resinya.</p>${checkTable(cont, false)}</div>`;
@@ -500,23 +559,28 @@
     const name = `resi-terurut-${stamp()}.pdf`;
     download(bytes, name, 'application/pdf');
     const n = state.groups.reduce((s, g) => s + g.labels.filter((l) => !l.orphan).length, 0);
-    setStatus(`${name} diunduh: ${fmt(n)} resi, ${fmt(state.totalOutPages)} halaman.`);
+    const saved = recordHistory(state.groups.flatMap((g) => g.labels), 'PDF terurut', state.totalOutPages);
+    setStatus(`${name} diunduh: ${fmt(n)} resi, ${fmt(state.totalOutPages)} halaman.${saved ? ' Tercatat di riwayat.' : ' Riwayat tidak bisa disimpan di browser ini.'}`, !saved);
   }));
 
   $('btnPdfSplit').addEventListener('click', (e) => withBusy(e.currentTarget, async (step) => {
     const o = opts();
-    const couriers = COURIER_ORDER.filter((c) => state.courierOn[c] !== false && state.labels.some((l) => l.courier === c));
+    const active = activeLabels();
+    const couriers = COURIER_ORDER.filter((c) => active.some((l) => l.courier === c));
     const names = [];
+    let pages = 0;
     for (const c of couriers) {
       setStatus(`Menyusun PDF ${COURIER_LABEL[c]}…`);
-      const gs = groupLabels(state.labels.filter((l) => l.courier === c), o);
+      const gs = groupLabels(active.filter((l) => l.courier === c), o);
+      pages += gs.reduce((s, g) => s + g.labels.reduce((t, l) => t + l.pages.length, 0) + (o.separators ? 1 : 0), 0);
       const bytes = await buildPdf(gs, o.separators, step);
       const name = `resi-${COURIER_LABEL[c].replace('&', 'n').toLowerCase()}-terurut-${stamp()}.pdf`;
       download(bytes, name, 'application/pdf');
       names.push(name);
       await new Promise((r) => setTimeout(r, 400));
     }
-    setStatus(`${names.length} file diunduh: ${names.join(', ')}.`);
+    const saved = recordHistory(active, 'PDF per ekspedisi', pages);
+    setStatus(`${names.length} file diunduh: ${names.join(', ')}.${saved ? ' Tercatat di riwayat.' : ' Riwayat tidak bisa disimpan di browser ini.'}`, !saved);
   }));
 
   function csvCell(v) {
@@ -524,15 +588,15 @@
     return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
   $('btnCsv').addEventListener('click', () => {
-    const rows = [['Urutan', 'Kelompok', 'Ekspedisi', 'Nama barang', 'Qty barang per resi', 'Free gift', 'No. resi', 'No. pesanan', 'Total Qty resi', 'Halaman di PDF hasil', 'Asal file', 'Halaman asal', 'Catatan']];
+    const rows = [['Urutan', 'Kelompok', 'Ekspedisi', 'Nama barang', 'Qty barang per resi', 'Free gift', 'No. resi', 'No. pesanan', 'No. pick', 'Total Qty resi', 'Halaman di PDF hasil', 'Asal file', 'Halaman asal', 'Catatan']];
     let n = 0;
     state.groups.forEach((g, gi) => {
       for (const l of g.labels) {
         n++;
         rows.push([n, gi + 1, COURIER_LABEL[l.courier], groupTitle(g), qtyOf(g),
           g.items.filter((i) => i.gift).map((i) => `${i.name} x${i.qty}`).join(' | '),
-          l.resi || '', l.orderNo || '', l.totalQty, range(l.outPage, l.outPage + l.pages.length - 1),
-          l.fileName, l.pages.map((p) => p.pageIndex + 1).join(','), l.warnings.join(' | ')]);
+          l.resi || '', l.orderNo || '', l.pickNo || '', l.totalQty, range(l.outPage, l.outPage + l.pages.length - 1),
+          l.fileName, l.pages.map((p) => p.pageIndex + 1).join(','), notesOf(l).join(' | ')]);
       }
     });
     const name = `rekap-resi-${stamp()}.csv`;
@@ -544,11 +608,13 @@
     const w = window.open('', '_blank');
     if (!w) { setStatus('Browser memblokir jendela cetak. Izinkan pop-up untuk halaman ini, lalu klik lagi.', true); return; }
     const prod = productSummary(activeLabels());
+    const picks = [...new Set(activeLabels().map(pickKey).filter(Boolean))].sort();
     w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Resi ${stamp()}</title>
       <style>body{font:12px/1.4 "Segoe UI",Arial,sans-serif;margin:16px;color:#000}h1{font-size:16px;margin:0 0 8px}h2{font-size:14px;margin:16px 0 6px}
       table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px 6px;text-align:left;vertical-align:top}th{background:#eee}
       td.n{text-align:right;white-space:nowrap}.g{font-size:11px;color:#333}</style></head><body>
       <h1>Rekap Resi, ${esc(new Date().toLocaleString('id-ID'))}</h1>
+      ${picks.length ? `<p>Nomor pick: <b>${esc(picks.join(', '))}</b></p>` : ''}
       <h2>Urutan kelompok (sama dengan PDF terurut)</h2>
       <table><thead><tr><th>No.</th><th>Ekspedisi</th><th>Nama barang</th><th>Qty/resi</th><th>Resi</th><th>Halaman</th></tr></thead><tbody>
       ${state.groups.map((g, i) => `<tr><td class="n">${i + 1}</td><td>${esc(COURIER_LABEL[g.labels[0].courier])}</td><td>${esc(groupTitle(g))}${g.items.filter((x) => x.gift).map((x) => `<div class="g">+ ${esc(x.name)} ×${x.qty}</div>`).join('')}</td><td class="n"><b>${g.orphan ? '-' : `Qty ${qtyOf(g)}`}</b></td><td class="n">${g.labels.length}</td><td class="n">${range(g.pageStart, g.pageEnd)}</td></tr>`).join('')}
@@ -561,6 +627,144 @@
     w.focus();
     setTimeout(() => w.print(), 300);
     setStatus('Rekap dibuka di jendela baru untuk dicetak.');
+  });
+
+  // ---------- Riwayat cetak (localStorage, hanya di browser ini)
+  const HKEY = 'sortir-resi-riwayat';
+  const HMAX = 100;
+  function readHistory() {
+    try {
+      const v = JSON.parse(localStorage.getItem(HKEY) || '[]');
+      return { ok: true, list: Array.isArray(v) ? v.filter((e) => e && e.id && Array.isArray(e.resi)) : [] };
+    } catch (e) {
+      return { ok: false, list: [] };
+    }
+  }
+  function writeHistory(list) {
+    try { localStorage.setItem(HKEY, JSON.stringify(list.slice(0, HMAX))); return true; } catch (e) { return false; }
+  }
+
+  // Tandai resi yang pernah dicetak di sesi lain, dan resi yang muncul lebih dari sekali di file yang dimuat
+  function applyHistoryFlags() {
+    const prior = new Map();
+    for (const e of readHistory().list) {
+      if (e.id === state.sessionId) continue;
+      for (const [resi, pick] of e.resi) if (resi && !prior.has(resi)) prior.set(resi, { at: e.at, pick });
+    }
+    const count = new Map();
+    for (const l of state.labels) if (l.resi) count.set(l.resi, (count.get(l.resi) || 0) + 1);
+    for (const l of state.labels) {
+      l.printedBefore = l.resi ? prior.get(l.resi) || null : null;
+      l.dupCount = l.resi ? count.get(l.resi) : 0;
+    }
+  }
+
+  function recordHistory(labels, what, pages) {
+    const { list } = readHistory();
+    const now = new Date().toISOString();
+    const old = list.find((e) => e.id === state.sessionId);
+    const resi = new Map(old ? old.resi.map((r) => [r[0], r]) : []);
+    for (const l of labels) if (!l.orphan && l.resi) resi.set(l.resi, [l.resi, l.pickNo || '', l.courier]);
+    const rows = [...resi.values()];
+    const couriers = {};
+    for (const r of rows) couriers[r[2]] = (couriers[r[2]] || 0) + 1;
+    const entry = {
+      id: state.sessionId,
+      at: old ? old.at : now,
+      files: state.files.map((f) => ({ name: f.name, pages: f.pages })),
+      picks: [...new Set(rows.map((r) => r[1]).filter(Boolean))].sort(),
+      couriers,
+      total: rows.length,
+      pages,
+      actions: [...(old ? old.actions : []), { at: now, what }],
+      resi: rows,
+    };
+    return writeHistory([entry, ...list.filter((e) => e.id !== state.sessionId)]);
+  }
+
+  const historyDlg = $('historyDlg');
+  const courierText = (c) => COURIER_ORDER.filter((k) => c[k]).map((k) => `${COURIER_LABEL[k]} ${fmt(c[k])}`).join(', ');
+  const timeText = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+  function renderHistory() {
+    const el = $('historyList');
+    const { ok, list } = readHistory();
+    $('historyClear').disabled = !list.length;
+    if (!ok) {
+      el.innerHTML = '<div class="empty"><strong>Riwayat tidak bisa dibaca.</strong>Browser ini memblokir penyimpanan data situs (misalnya mode penyamaran). Riwayat baru akan tersimpan setelah penyimpanan diizinkan.</div>';
+      return;
+    }
+    if (!list.length) {
+      el.innerHTML = '<div class="empty"><strong>Belum ada riwayat.</strong>Riwayat tercatat otomatis setiap kali Anda mengunduh PDF terurut atau PDF per ekspedisi.</div>';
+      return;
+    }
+    const q = $('historySearch').value.trim().toUpperCase();
+    const shown = list.map((e) => {
+      if (!q) return { e, hit: null };
+      const r = e.resi.find((x) => (x[0] || '').toUpperCase().includes(q));
+      if (r) return { e, hit: `Resi ${r[0]} ada di catatan ini` };
+      if (e.picks.some((p) => p.includes(q))) return { e, hit: null };
+      if (e.files.some((f) => f.name.toUpperCase().includes(q))) return { e, hit: null };
+      return null;
+    }).filter(Boolean);
+    if (!shown.length) {
+      el.innerHTML = `<div class="empty"><strong>Tidak ada catatan yang cocok dengan "${esc(q)}".</strong>Resi atau nomor pick ini belum pernah dicetak dari browser ini.</div>`;
+      return;
+    }
+    el.innerHTML = shown.map(({ e, hit }) => `<details class="hist" data-id="${esc(e.id)}"><summary>
+        <span class="hist-when">${esc(whenText(e.at))}</span>
+        <span class="hist-picks"><span class="pick">${esc(e.picks.join(', ') || 'Tanpa nomor pick')}</span>${hit ? `<span class="hist-hit">${esc(hit)}</span>` : ''}</span>
+        <span class="hist-count">${fmt(e.total)} resi, ${fmt(e.pages)} hal.</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="hist-body">
+        <dl>
+          <dt>Diunduh</dt><dd>${e.actions.map((a) => `${esc(timeText(a.at))} ${esc(a.what)}`).join('<br>')}</dd>
+          <dt>Ekspedisi</dt><dd>${esc(courierText(e.couriers)) || '-'}</dd>
+          <dt>File</dt><dd>${e.files.map((f) => `${esc(f.name)} (${fmt(f.pages)} hal.)`).join('<br>')}</dd>
+        </dl>
+        <div class="hist-resi" data-resi></div>
+        <div class="hist-actions"><button type="button" class="btn btn-small" data-del="${esc(e.id)}">Hapus catatan ini</button></div>
+      </div></details>`).join('');
+    el.querySelectorAll('details.hist').forEach((d) => d.addEventListener('toggle', () => {
+      const box = d.querySelector('[data-resi]');
+      if (!d.open || box.childElementCount) return;
+      // Daftar resi baru dirender saat catatan dibuka, karena satu catatan bisa berisi ratusan resi
+      const e = readHistory().list.find((x) => x.id === d.dataset.id);
+      if (!e) return;
+      box.innerHTML = `<table class="resi-table"><thead><tr><th class="r" scope="col">No.</th><th scope="col">No. resi</th><th scope="col">No. pick</th><th scope="col">Ekspedisi</th></tr></thead><tbody>` +
+        e.resi.map((r, i) => `<tr><td class="r">${i + 1}</td><td class="mono">${esc(r[0])}</td><td class="mono">${esc(r[1] || '-')}</td><td>${esc(COURIER_LABEL[r[2]] || r[2])}</td></tr>`).join('') + '</tbody></table>';
+    }));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      const e = list.find((x) => x.id === b.dataset.del);
+      if (!e || !window.confirm(`Hapus catatan ${whenText(e.at)} (${e.picks.join(', ') || 'tanpa nomor pick'})? Resi di catatan ini tidak akan ditandai "sudah pernah dicetak" lagi.`)) return;
+      writeHistory(readHistory().list.filter((x) => x.id !== e.id));
+      afterHistoryChange();
+      $('historySearch').focus();
+    }));
+  }
+
+  function afterHistoryChange() {
+    renderHistory();
+    applyHistoryFlags();
+    if (state.labels.length) render();
+  }
+
+  $('historyBtn').addEventListener('click', () => {
+    renderHistory();
+    historyDlg.showModal();
+  });
+  $('historyClose').addEventListener('click', () => historyDlg.close());
+  historyDlg.addEventListener('click', (e) => { if (e.target === historyDlg) historyDlg.close(); });
+  historyDlg.addEventListener('close', () => $('historyBtn').focus());
+  let hs;
+  $('historySearch').addEventListener('input', () => { clearTimeout(hs); hs = setTimeout(renderHistory, 150); });
+  $('historyClear').addEventListener('click', () => {
+    const n = readHistory().list.length;
+    if (!n || !window.confirm(`Hapus semua ${n} catatan riwayat di browser ini? Tindakan ini tidak bisa dibatalkan.`)) return;
+    writeHistory([]);
+    afterHistoryChange();
+    $('historySearch').focus();
   });
 
   document.body.classList.add('on-start');

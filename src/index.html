@@ -23,10 +23,16 @@
       <h1>Sortir Resi</h1>
       <p class="brand-sub">Urutkan label SPX, J&amp;T, dan SiCepat per nama barang dan qty sebelum dicetak.</p>
     </div>
+    <div class="appbar-actions">
+    <button type="button" id="historyBtn" class="btn btn-quiet" aria-haspopup="dialog">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>
+      <span>Riwayat</span>
+    </button>
     <button type="button" id="themeBtn" class="btn btn-quiet" aria-pressed="false">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
       <span id="themeLabel">Mode gelap</span>
     </button>
+    </div>
   </div>
 </header>
 
@@ -76,6 +82,11 @@
         <div id="courierFilter"></div>
       </section>
 
+      <section class="block" aria-labelledby="pickTitle">
+        <h2 id="pickTitle">Nomor pick yang dicetak</h2>
+        <div id="pickFilter"></div>
+      </section>
+
       <section class="block slip" aria-labelledby="outTitle">
         <h2 id="outTitle">PDF hasil</h2>
         <dl id="outSummary" class="out-summary"></dl>
@@ -120,6 +131,26 @@
 </footer>
 
 <div id="dropHint" class="drop-hint" aria-hidden="true"><span>Lepaskan untuk menambahkan file</span></div>
+
+<dialog id="historyDlg" class="dlg" aria-labelledby="historyTitle">
+  <div class="dlg-head">
+    <div>
+      <h2 id="historyTitle">Riwayat cetak</h2>
+      <p class="dlg-sub">Tercatat setiap kali PDF terurut diunduh. Tersimpan di browser ini saja, 100 catatan terakhir.</p>
+    </div>
+    <button type="button" class="icon-btn" id="historyClose" aria-label="Tutup riwayat">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="dlg-tools">
+    <div class="search">
+      <label for="historySearch">Cari</label>
+      <input type="search" id="historySearch" placeholder="Nomor resi atau nomor pick" autocomplete="off">
+    </div>
+    <button type="button" class="btn btn-small" id="historyClear">Hapus semua riwayat</button>
+  </div>
+  <div id="historyList" class="dlg-body"></div>
+</dialog>
 
 <script type="text/plain" id="pdfWorkerSrc">/*__PDF_WORKER__*/</script>
 <script>/*__PDFJS__*/</script>
