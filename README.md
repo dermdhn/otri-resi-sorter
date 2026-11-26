@@ -27,8 +27,15 @@ Tombol **Mode gelap** di kanan atas mengganti tema, dan pilihannya diingat di br
   nomor resi. Buka lewat tombol **Riwayat** di kanan atas.
 - Kalau resi yang dimuat sudah pernah dicetak, atau satu nomor resi muncul lebih dari sekali di file yang
   dimuat, aplikasi memberi peringatan dan resinya masuk tab **Perlu dicek**.
-- Riwayat tersimpan di browser yang dipakai saja (100 catatan terakhir). Versi Vercel dan file HTML yang
-  dibuka langsung punya riwayat sendiri-sendiri.
+- Riwayat tersimpan di database Supabase (proyek `otri-resi-sorter`, region Singapura), jadi semua PC
+  melihat riwayat yang sama, baik dari Vercel maupun dari file HTML yang dibuka langsung (perlu internet).
+- Kalau PC sedang offline saat mengunduh, catatannya disimpan sementara di browser dan dikirim otomatis
+  saat koneksi kembali. Kalau server tidak terjangkau, aplikasi memberi tahu bahwa pengecekan resi yang
+  sudah dicetak dari PC lain tidak bisa dilakukan.
+- Tanpa login: siapa pun yang membuka situs bisa melihat dan menghapus riwayat. Database hanya menyimpan
+  nomor resi, nomor pick, ekspedisi, jumlah, dan nama file (tanpa nama, alamat, atau telepon pembeli).
+  Tabelnya tertutup; browser hanya bisa memanggil fungsi `simpan_riwayat`, `cek_resi`, `daftar_riwayat`,
+  `resi_riwayat`, dan `hapus_riwayat`, yang membatasi ukuran dan isi data.
 
 ## Resi terpotong atau halaman kosong
 Halaman tanpa nomor resi (lanjutan resi, termasuk halaman kosong) tidak pernah dilewati: halaman itu

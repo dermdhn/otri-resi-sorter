@@ -173,6 +173,9 @@ body.on-start .skip { display: none; }
 .callout.warn { background: var(--warn-soft); border: 1px solid var(--warn); color: var(--warn); }
 .callout.ok { background: var(--brand-soft); color: var(--brand-text); border: 1px solid transparent; }
 .callout .btn { color: var(--text); }
+.callout.info { background: var(--surface); border: 1px solid var(--line-ctrl); color: var(--muted); }
+.dlg-tools .status { flex-basis: 100%; margin: 0; min-height: 0; }
+.dlg-tools .status:empty { display: none; }
 
 .tabbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; border-bottom: 1px solid var(--line-ctrl); margin-bottom: 16px; }
 .tabs { display: flex; gap: 4px; }

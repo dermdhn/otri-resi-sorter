@@ -136,7 +136,7 @@
   <div class="dlg-head">
     <div>
       <h2 id="historyTitle">Riwayat cetak</h2>
-      <p class="dlg-sub">Tercatat setiap kali PDF terurut diunduh. Tersimpan di browser ini saja, 100 catatan terakhir.</p>
+      <p class="dlg-sub">Tercatat setiap kali PDF terurut diunduh, dari PC mana pun. Tersimpan di server dan tampil di semua PC. Ditampilkan 100 catatan terbaru.</p>
     </div>
     <button type="button" class="icon-btn" id="historyClose" aria-label="Tutup riwayat">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -148,6 +148,7 @@
       <input type="search" id="historySearch" placeholder="Nomor resi atau nomor pick" autocomplete="off">
     </div>
     <button type="button" class="btn btn-small" id="historyClear">Hapus semua riwayat</button>
+    <p id="historyStatus" class="status" role="status" aria-live="polite"></p>
   </div>
   <div id="historyList" class="dlg-body"></div>
 </dialog>

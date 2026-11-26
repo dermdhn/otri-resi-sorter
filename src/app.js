@@ -266,6 +266,12 @@
     const el = $('notice');
     if (!state.labels.length) { el.innerHTML = ''; return; }
     let html = '';
+    if (state.historyCheck === 'checking') {
+      html += '<div class="callout info" role="status"><span>Mengecek riwayat cetak bersama di server…</span></div>';
+    } else if (state.historyCheck === 'error') {
+      html += '<div class="callout warn" role="status"><span><strong>Riwayat bersama tidak bisa dicek</strong> karena server tidak terjangkau. Resi yang sudah dicetak dari PC lain belum bisa ditandai.</span>' +
+        '<button type="button" class="btn btn-small" data-recheck>Cek ulang</button></div>';
+    }
     if (before.length) {
       const picks = [...new Set(before.map((l) => l.printedBefore.pick).filter(Boolean))];
       const last = before.map((l) => l.printedBefore.at).sort().pop();
@@ -284,6 +290,7 @@
     if (html) {
       el.innerHTML = html;
       el.querySelectorAll('[data-go-check]').forEach((b) => b.addEventListener('click', () => selectTab('tab-check', true)));
+      el.querySelectorAll('[data-recheck]').forEach((b) => b.addEventListener('click', () => { applyHistoryFlags(); render(); }));
     } else {
       el.innerHTML = `<div class="callout ok"><span>Semua resi terbaca lengkap dan Total Qty cocok dengan jumlah barang.` +
         `${cont ? ` ${fmt(cont)} resi punya halaman lanjutan dan tetap disortir bersama resinya.` : ''}</span></div>`;
@@ -559,8 +566,9 @@
     const name = `resi-terurut-${stamp()}.pdf`;
     download(bytes, name, 'application/pdf');
     const n = state.groups.reduce((s, g) => s + g.labels.filter((l) => !l.orphan).length, 0);
-    const saved = recordHistory(state.groups.flatMap((g) => g.labels), 'PDF terurut', state.totalOutPages);
-    setStatus(`${name} diunduh: ${fmt(n)} resi, ${fmt(state.totalOutPages)} halaman.${saved ? ' Tercatat di riwayat.' : ' Riwayat tidak bisa disimpan di browser ini.'}`, !saved);
+    setStatus(`${name} diunduh. Mencatat ke riwayat bersama…`);
+    const rec = await recordHistory(state.groups.flatMap((g) => g.labels), 'PDF terurut', state.totalOutPages);
+    setStatus(`${name} diunduh: ${fmt(n)} resi, ${fmt(state.totalOutPages)} halaman.${recordMsg(rec)}`, rec !== 'server');
   }));
 
   $('btnPdfSplit').addEventListener('click', (e) => withBusy(e.currentTarget, async (step) => {
@@ -579,8 +587,9 @@
       names.push(name);
       await new Promise((r) => setTimeout(r, 400));
     }
-    const saved = recordHistory(active, 'PDF per ekspedisi', pages);
-    setStatus(`${names.length} file diunduh: ${names.join(', ')}.${saved ? ' Tercatat di riwayat.' : ' Riwayat tidak bisa disimpan di browser ini.'}`, !saved);
+    setStatus(`${names.length} file diunduh. Mencatat ke riwayat bersama…`);
+    const rec = await recordHistory(active, 'PDF per ekspedisi', pages);
+    setStatus(`${names.length} file diunduh: ${names.join(', ')}.${recordMsg(rec)}`, rec !== 'server');
   }));
 
   function csvCell(v) {
@@ -629,142 +638,242 @@
     setStatus('Rekap dibuka di jendela baru untuk dicetak.');
   });
 
-  // ---------- Riwayat cetak (localStorage, hanya di browser ini)
-  const HKEY = 'sortir-resi-riwayat';
-  const HMAX = 100;
-  function readHistory() {
+  // ---------- Riwayat cetak bersama (Supabase, proyek otri-resi-sorter)
+  // Tanpa login sesuai keputusan pemilik proyek. Database hanya menyimpan nomor resi, nomor pick,
+  // ekspedisi, jumlah, dan nama file; tabelnya tertutup dan hanya bisa diakses lewat fungsi RPC.
+  const SB_URL = 'https://sqwjjwjgmudosbgggadc.supabase.co';
+  const SB_KEY = 'sb_publishable_n63_FrwifGPoIiGj4LvmeQ_xXuV_K_m';
+  const QKEY = 'sortir-resi-antrean';    // catatan yang belum terkirim karena PC sedang offline
+  const OLD_KEY = 'sortir-resi-riwayat'; // riwayat lokal versi sebelumnya, dipindahkan ke server
+
+  async function api(fn, body) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
     try {
-      const v = JSON.parse(localStorage.getItem(HKEY) || '[]');
-      return { ok: true, list: Array.isArray(v) ? v.filter((e) => e && e.id && Array.isArray(e.resi)) : [] };
-    } catch (e) {
-      return { ok: false, list: [] };
+      const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+        signal: ctl.signal,
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        let msg = text;
+        try { msg = JSON.parse(text).message || text; } catch (e) { /* bukan JSON */ }
+        throw new Error(msg || `HTTP ${res.status}`);
+      }
+      return text ? JSON.parse(text) : null;
+    } finally {
+      clearTimeout(timer);
     }
-  }
-  function writeHistory(list) {
-    try { localStorage.setItem(HKEY, JSON.stringify(list.slice(0, HMAX))); return true; } catch (e) { return false; }
   }
 
-  // Tandai resi yang pernah dicetak di sesi lain, dan resi yang muncul lebih dari sekali di file yang dimuat
-  function applyHistoryFlags() {
-    const prior = new Map();
-    for (const e of readHistory().list) {
-      if (e.id === state.sessionId) continue;
-      for (const [resi, pick] of e.resi) if (resi && !prior.has(resi)) prior.set(resi, { at: e.at, pick });
+  const store = {
+    get(k) { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } },
+    set(k, v) { try { if (v.length) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); return true; } catch (e) { return false; } },
+  };
+
+  // Riwayat lokal versi sebelumnya dimasukkan ke antrean kirim, sekali saja, dengan waktu aslinya
+  (function moveOldLocalHistory() {
+    const old = store.get(OLD_KEY).filter((e) => e && e.id && Array.isArray(e.resi));
+    if (!old.length) return;
+    const q = store.get(QKEY);
+    for (const e of old.slice().reverse()) {
+      const acts = Array.isArray(e.actions) && e.actions.length ? e.actions : [{ at: e.at, what: 'PDF terurut' }];
+      for (const a of acts) q.push({ p_id: e.id, p_aksi: a.what, p_file: e.files || [], p_halaman: e.pages || 0, p_resi: e.resi, p_waktu: a.at });
     }
+    if (store.set(QKEY, q)) store.set(OLD_KEY, []);
+  })();
+
+  // Kirim antrean berurutan; berhenti di item pertama yang gagal (biasanya karena offline)
+  let flushing = null;
+  function flushQueue() {
+    if (flushing) return flushing;
+    flushing = (async () => {
+      let q = store.get(QKEY);
+      while (q.length) {
+        try { await api('simpan_riwayat', q[0]); } catch (e) { break; }
+        q = store.get(QKEY).slice(1);
+        store.set(QKEY, q);
+      }
+      return q.length;
+    })().finally(() => { flushing = null; });
+    return flushing;
+  }
+
+  async function recordHistory(labels, what, pages) {
+    const payload = {
+      p_id: state.sessionId,
+      p_aksi: what,
+      p_file: state.files.map((f) => ({ name: f.name, pages: f.pages })),
+      p_halaman: pages,
+      p_resi: labels.filter((l) => !l.orphan && l.resi).map((l) => [l.resi, l.pickNo || '', l.courier]),
+      p_waktu: new Date().toISOString(),
+    };
+    await flushQueue();
+    try {
+      await api('simpan_riwayat', payload);
+      return 'server';
+    } catch (e) {
+      const q = store.get(QKEY);
+      q.push(payload);
+      return store.set(QKEY, q) ? 'queued' : 'failed';
+    }
+  }
+  const recordMsg = (r) => (r === 'server' ? ' Tercatat di riwayat bersama.'
+    : r === 'queued' ? ' Server riwayat tidak terjangkau: catatan disimpan sementara di PC ini dan dikirim otomatis saat koneksi kembali.'
+      : ' Riwayat gagal dicatat: server tidak terjangkau dan penyimpanan browser diblokir.');
+
+  // Tandai resi ganda (langsung) dan resi yang pernah dicetak dari PC mana pun (dicek ke server)
+  let checkToken = 0;
+  function applyHistoryFlags() {
     const count = new Map();
     for (const l of state.labels) if (l.resi) count.set(l.resi, (count.get(l.resi) || 0) + 1);
-    for (const l of state.labels) {
-      l.printedBefore = l.resi ? prior.get(l.resi) || null : null;
-      l.dupCount = l.resi ? count.get(l.resi) : 0;
+    const local = new Map();
+    for (const p of store.get(QKEY)) {
+      if (p.p_id === state.sessionId) continue;
+      for (const r of p.p_resi || []) if (r[0] && !local.has(r[0])) local.set(r[0], { at: p.p_waktu, pick: r[1] });
     }
-  }
-
-  function recordHistory(labels, what, pages) {
-    const { list } = readHistory();
-    const now = new Date().toISOString();
-    const old = list.find((e) => e.id === state.sessionId);
-    const resi = new Map(old ? old.resi.map((r) => [r[0], r]) : []);
-    for (const l of labels) if (!l.orphan && l.resi) resi.set(l.resi, [l.resi, l.pickNo || '', l.courier]);
-    const rows = [...resi.values()];
-    const couriers = {};
-    for (const r of rows) couriers[r[2]] = (couriers[r[2]] || 0) + 1;
-    const entry = {
-      id: state.sessionId,
-      at: old ? old.at : now,
-      files: state.files.map((f) => ({ name: f.name, pages: f.pages })),
-      picks: [...new Set(rows.map((r) => r[1]).filter(Boolean))].sort(),
-      couriers,
-      total: rows.length,
-      pages,
-      actions: [...(old ? old.actions : []), { at: now, what }],
-      resi: rows,
-    };
-    return writeHistory([entry, ...list.filter((e) => e.id !== state.sessionId)]);
+    for (const l of state.labels) {
+      l.dupCount = l.resi ? count.get(l.resi) : 0;
+      l.printedBefore = (l.resi && local.get(l.resi)) || null;
+    }
+    const resi = [...count.keys()];
+    const token = ++checkToken;
+    if (!resi.length) { state.historyCheck = 'ok'; return; }
+    state.historyCheck = 'checking';
+    const chunks = [];
+    for (let i = 0; i < resi.length; i += 4000) chunks.push(resi.slice(i, i + 4000));
+    flushQueue()
+      .then(() => Promise.all(chunks.map((c) => api('cek_resi', { p_resi: c, p_kecuali: state.sessionId }))))
+      .then((parts) => {
+        if (token !== checkToken) return;
+        for (const rows of parts) {
+          const m = new Map((rows || []).map((r) => [r.resi, { at: r.dibuat_pada, pick: r.nomor_pick }]));
+          for (const l of state.labels) if (l.resi && m.has(l.resi)) l.printedBefore = m.get(l.resi);
+        }
+        state.historyCheck = 'ok';
+      })
+      .catch(() => { if (token === checkToken) state.historyCheck = 'error'; })
+      .then(() => { if (token === checkToken && state.labels.length) render(); });
   }
 
   const historyDlg = $('historyDlg');
-  const courierText = (c) => COURIER_ORDER.filter((k) => c[k]).map((k) => `${COURIER_LABEL[k]} ${fmt(c[k])}`).join(', ');
+  const courierText = (c) => COURIER_ORDER.filter((k) => c && c[k]).map((k) => `${COURIER_LABEL[k]} ${fmt(c[k])}`).join(', ');
   const timeText = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const setHistoryStatus = (msg, warn) => { const s = $('historyStatus'); s.textContent = msg; s.classList.toggle('warn', !!warn); };
 
-  function renderHistory() {
+  let histReq = 0;
+  async function renderHistory() {
     const el = $('historyList');
-    const { ok, list } = readHistory();
-    $('historyClear').disabled = !list.length;
-    if (!ok) {
-      el.innerHTML = '<div class="empty"><strong>Riwayat tidak bisa dibaca.</strong>Browser ini memblokir penyimpanan data situs (misalnya mode penyamaran). Riwayat baru akan tersimpan setelah penyimpanan diizinkan.</div>';
+    const token = ++histReq;
+    const q = $('historySearch').value.trim();
+    el.innerHTML = '<div class="empty" role="status"><strong>Memuat riwayat…</strong>Mengambil data dari server.</div>';
+    await flushQueue().catch(() => {});
+    const pending = store.get(QKEY).length;
+    const pendingHtml = pending ? `<div class="callout warn"><span><strong>${fmt(pending)} catatan dari PC ini belum terkirim</strong> karena server tidak terjangkau.</span><button type="button" class="btn btn-small" data-retry>Kirim ulang</button></div>` : '';
+    let rows;
+    try {
+      rows = await api('daftar_riwayat', { p_cari: q || null, p_batas: 100 });
+    } catch (e) {
+      if (token !== histReq) return;
+      $('historyClear').disabled = true;
+      el.innerHTML = pendingHtml + '<div class="empty"><strong>Riwayat tidak bisa dimuat.</strong>Server riwayat tidak terjangkau. Periksa koneksi internet PC ini, lalu coba lagi.' +
+        '<div style="margin-top:12px"><button type="button" class="btn btn-small" data-retry>Coba lagi</button></div></div>';
+      el.querySelectorAll('[data-retry]').forEach((b) => b.addEventListener('click', renderHistory));
       return;
     }
-    if (!list.length) {
-      el.innerHTML = '<div class="empty"><strong>Belum ada riwayat.</strong>Riwayat tercatat otomatis setiap kali Anda mengunduh PDF terurut atau PDF per ekspedisi.</div>';
+    if (token !== histReq) return;
+    rows = rows || [];
+    $('historyClear').disabled = !rows.length || !!q;
+    if (!rows.length) {
+      el.innerHTML = pendingHtml + (q
+        ? `<div class="empty"><strong>Tidak ada catatan yang cocok dengan "${esc(q)}".</strong>Resi atau nomor pick ini belum pernah dicetak dari PC mana pun.</div>`
+        : '<div class="empty"><strong>Belum ada riwayat.</strong>Riwayat tercatat otomatis setiap kali PDF terurut atau PDF per ekspedisi diunduh, dari PC mana pun.</div>');
+      el.querySelectorAll('[data-retry]').forEach((b) => b.addEventListener('click', renderHistory));
       return;
     }
-    const q = $('historySearch').value.trim().toUpperCase();
-    const shown = list.map((e) => {
-      if (!q) return { e, hit: null };
-      const r = e.resi.find((x) => (x[0] || '').toUpperCase().includes(q));
-      if (r) return { e, hit: `Resi ${r[0]} ada di catatan ini` };
-      if (e.picks.some((p) => p.includes(q))) return { e, hit: null };
-      if (e.files.some((f) => f.name.toUpperCase().includes(q))) return { e, hit: null };
-      return null;
-    }).filter(Boolean);
-    if (!shown.length) {
-      el.innerHTML = `<div class="empty"><strong>Tidak ada catatan yang cocok dengan "${esc(q)}".</strong>Resi atau nomor pick ini belum pernah dicetak dari browser ini.</div>`;
-      return;
-    }
-    el.innerHTML = shown.map(({ e, hit }) => `<details class="hist" data-id="${esc(e.id)}"><summary>
-        <span class="hist-when">${esc(whenText(e.at))}</span>
-        <span class="hist-picks"><span class="pick">${esc(e.picks.join(', ') || 'Tanpa nomor pick')}</span>${hit ? `<span class="hist-hit">${esc(hit)}</span>` : ''}</span>
-        <span class="hist-count">${fmt(e.total)} resi, ${fmt(e.pages)} hal.</span>
+    el.innerHTML = pendingHtml + rows.map((r) => `<details class="hist" data-id="${esc(r.id)}"><summary>
+        <span class="hist-when">${esc(whenText(r.dibuat_pada))}</span>
+        <span class="hist-picks"><span class="pick">${esc((r.nomor_pick || []).join(', ') || 'Tanpa nomor pick')}</span>${r.resi_cocok ? `<span class="hist-hit">Resi ${esc(r.resi_cocok)} ada di catatan ini</span>` : ''}</span>
+        <span class="hist-count">${fmt(r.total_resi)} resi, ${fmt(r.total_halaman)} hal.</span>
         <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <div class="hist-body">
         <dl>
-          <dt>Diunduh</dt><dd>${e.actions.map((a) => `${esc(timeText(a.at))} ${esc(a.what)}`).join('<br>')}</dd>
-          <dt>Ekspedisi</dt><dd>${esc(courierText(e.couriers)) || '-'}</dd>
-          <dt>File</dt><dd>${e.files.map((f) => `${esc(f.name)} (${fmt(f.pages)} hal.)`).join('<br>')}</dd>
+          <dt>Diunduh</dt><dd>${(r.aksi || []).map((a) => `${esc(timeText(a.at))} ${esc(a.what)}`).join('<br>')}</dd>
+          <dt>Ekspedisi</dt><dd>${esc(courierText(r.ekspedisi)) || '-'}</dd>
+          <dt>File</dt><dd>${(r.file || []).map((f) => `${esc(f.name)} (${fmt(f.pages)} hal.)`).join('<br>') || '-'}</dd>
         </dl>
         <div class="hist-resi" data-resi></div>
-        <div class="hist-actions"><button type="button" class="btn btn-small" data-del="${esc(e.id)}">Hapus catatan ini</button></div>
+        <div class="hist-actions"><button type="button" class="btn btn-small" data-del="${esc(r.id)}">Hapus catatan ini</button></div>
       </div></details>`).join('');
-    el.querySelectorAll('details.hist').forEach((d) => d.addEventListener('toggle', () => {
+    el.querySelectorAll('[data-retry]').forEach((b) => b.addEventListener('click', renderHistory));
+    el.querySelectorAll('details.hist').forEach((d) => d.addEventListener('toggle', async () => {
       const box = d.querySelector('[data-resi]');
-      if (!d.open || box.childElementCount) return;
-      // Daftar resi baru dirender saat catatan dibuka, karena satu catatan bisa berisi ratusan resi
-      const e = readHistory().list.find((x) => x.id === d.dataset.id);
-      if (!e) return;
-      box.innerHTML = `<table class="resi-table"><thead><tr><th class="r" scope="col">No.</th><th scope="col">No. resi</th><th scope="col">No. pick</th><th scope="col">Ekspedisi</th></tr></thead><tbody>` +
-        e.resi.map((r, i) => `<tr><td class="r">${i + 1}</td><td class="mono">${esc(r[0])}</td><td class="mono">${esc(r[1] || '-')}</td><td>${esc(COURIER_LABEL[r[2]] || r[2])}</td></tr>`).join('') + '</tbody></table>';
+      if (!d.open || box.dataset.loaded) return;
+      // Daftar resi diambil saat catatan dibuka, karena satu catatan bisa berisi ratusan resi
+      box.dataset.loaded = '1';
+      box.innerHTML = '<p class="res-summary" role="status" style="padding:10px 14px;margin:0">Memuat daftar resi…</p>';
+      try {
+        const list = (await api('resi_riwayat', { p_id: d.dataset.id })) || [];
+        box.innerHTML = `<table class="resi-table"><thead><tr><th class="r" scope="col">No.</th><th scope="col">No. resi</th><th scope="col">No. pick</th><th scope="col">Ekspedisi</th></tr></thead><tbody>` +
+          list.map((x, i) => `<tr><td class="r">${i + 1}</td><td class="mono">${esc(x.resi)}</td><td class="mono nowrap">${esc(x.nomor_pick || '-')}</td><td>${esc(COURIER_LABEL[x.ekspedisi] || x.ekspedisi)}</td></tr>`).join('') + '</tbody></table>';
+      } catch (e) {
+        delete box.dataset.loaded;
+        box.innerHTML = '<p class="flag" style="padding:10px 14px;margin:0">Daftar resi tidak bisa dimuat dari server. Tutup lalu buka lagi catatan ini untuk mencoba ulang.</p>';
+      }
     }));
-    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
-      const e = list.find((x) => x.id === b.dataset.del);
-      if (!e || !window.confirm(`Hapus catatan ${whenText(e.at)} (${e.picks.join(', ') || 'tanpa nomor pick'})? Resi di catatan ini tidak akan ditandai "sudah pernah dicetak" lagi.`)) return;
-      writeHistory(readHistory().list.filter((x) => x.id !== e.id));
-      afterHistoryChange();
-      $('historySearch').focus();
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      const r = rows.find((x) => x.id === b.dataset.del);
+      if (!r || !window.confirm(`Hapus catatan ${whenText(r.dibuat_pada)} (${(r.nomor_pick || []).join(', ') || 'tanpa nomor pick'}) dari server? Catatan ini hilang dari semua PC, dan resinya tidak lagi ditandai "sudah pernah dicetak".`)) return;
+      b.disabled = true;
+      try {
+        await api('hapus_riwayat', { p_id: r.id });
+        setHistoryStatus('Catatan dihapus.');
+        afterHistoryChange();
+        $('historySearch').focus();
+      } catch (e) {
+        b.disabled = false;
+        setHistoryStatus('Catatan gagal dihapus karena server tidak terjangkau. Coba lagi.', true);
+      }
     }));
   }
 
   function afterHistoryChange() {
     renderHistory();
-    applyHistoryFlags();
-    if (state.labels.length) render();
+    if (state.labels.length) { applyHistoryFlags(); render(); }
   }
 
   $('historyBtn').addEventListener('click', () => {
-    renderHistory();
+    setHistoryStatus('');
     historyDlg.showModal();
+    renderHistory();
   });
   $('historyClose').addEventListener('click', () => historyDlg.close());
   historyDlg.addEventListener('click', (e) => { if (e.target === historyDlg) historyDlg.close(); });
   historyDlg.addEventListener('close', () => $('historyBtn').focus());
   let hs;
-  $('historySearch').addEventListener('input', () => { clearTimeout(hs); hs = setTimeout(renderHistory, 150); });
-  $('historyClear').addEventListener('click', () => {
-    const n = readHistory().list.length;
-    if (!n || !window.confirm(`Hapus semua ${n} catatan riwayat di browser ini? Tindakan ini tidak bisa dibatalkan.`)) return;
-    writeHistory([]);
-    afterHistoryChange();
-    $('historySearch').focus();
+  $('historySearch').addEventListener('input', () => { clearTimeout(hs); hs = setTimeout(renderHistory, 300); });
+  $('historyClear').addEventListener('click', async () => {
+    if (!window.confirm('Hapus SEMUA catatan riwayat di server? Riwayat ini dipakai bersama oleh semua PC dan tidak bisa dikembalikan.')) return;
+    const btn = $('historyClear');
+    btn.disabled = true;
+    try {
+      const n = await api('hapus_riwayat', { p_id: null });
+      setHistoryStatus(`${fmt(n || 0)} catatan dihapus.`);
+      afterHistoryChange();
+      $('historySearch').focus();
+    } catch (e) {
+      btn.disabled = false;
+      setHistoryStatus('Riwayat gagal dihapus karena server tidak terjangkau. Coba lagi.', true);
+    }
+  });
+
+  // Kirim catatan tertunda saat aplikasi dibuka dan saat koneksi kembali
+  flushQueue().catch(() => {});
+  window.addEventListener('online', () => {
+    flushQueue().catch(() => {}).then(() => { if (state.labels.length) { applyHistoryFlags(); render(); } });
   });
 
   document.body.classList.add('on-start');
