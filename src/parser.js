@@ -358,7 +358,7 @@ function finalizeLabel(l) {
   }
   const sum = l.items.reduce((s, i) => s + i.qty, 0);
   if (!l.items.length && !l.orphan) l.warnings.push('Nama barang tidak terbaca');
-  if (l.totalQty != null && sum !== l.totalQty) l.warnings.push(`Total Qty ${l.totalQty} ≠ jumlah item terbaca ${sum}`);
+  if (l.totalQty != null && sum !== l.totalQty) l.warnings.push(`Total Qty di label ${l.totalQty}, tetapi barang yang terbaca ${sum}`);
   if (l.totalQty == null) l.totalQty = sum;
   if (!l.resi && !l.orphan) l.warnings.push('Nomor resi tidak terbaca');
   if (l.hasBlankPage) l.warnings.push('Ada halaman lanjutan kosong (ikut disertakan)');

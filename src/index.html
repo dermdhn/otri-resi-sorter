@@ -1,70 +1,121 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sortir Resi</title>
+<script>
+  // Terapkan tema tersimpan sebelum halaman tampil, supaya tidak berkedip.
+  try { if (localStorage.getItem('sortir-resi-tema') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+</script>
 <style>/*__STYLE__*/</style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap top-inner">
-    <div>
+<a class="skip" href="#hasil">Lompat ke hasil sortir</a>
+
+<header class="appbar">
+  <div class="wrap appbar-in">
+    <div class="brand">
       <h1>Sortir Resi</h1>
-      <p class="sub">Urutkan label SPX, J&amp;T, dan SiCepat berdasarkan nama barang dan qty. Semua diproses di browser ini, tidak ada yang diunggah ke server.</p>
+      <p class="brand-sub">Urutkan label SPX, J&amp;T, dan SiCepat per nama barang dan qty sebelum dicetak.</p>
     </div>
+    <button type="button" id="themeBtn" class="btn btn-quiet" aria-pressed="false">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      <span id="themeLabel">Mode gelap</span>
+    </button>
   </div>
 </header>
 
-<main class="wrap">
-  <section id="drop" class="drop" tabindex="0" role="button" aria-label="Pilih file PDF resi">
-    <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
-    <div class="drop-icon" aria-hidden="true">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+<main class="wrap" id="main">
+  <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+
+  <div id="progress" class="progress" role="status" aria-live="polite" hidden>
+    <div class="progress-text"><span id="progressLabel">Membaca file…</span><span id="progressPct" class="num"></span></div>
+    <div class="bar" aria-hidden="true"><div id="progressBar"></div></div>
+  </div>
+
+  <section id="start" class="start" aria-labelledby="startTitle">
+    <div id="drop" class="drop">
+      <svg class="drop-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 6h15l9 9v27H13z"/><path d="M28 6v9h9"/><path d="M19 27h12M19 33h8"/></svg>
+      <h2 id="startTitle">Masukkan PDF label resi</h2>
+      <p class="drop-lead">Tarik file ke kotak ini atau pilih dari komputer. Beberapa file sekaligus boleh, dan SPX, J&amp;T, serta SiCepat boleh dicampur.</p>
+      <button type="button" id="pickBtn" class="btn btn-primary">Pilih file PDF</button>
+      <div id="startError" class="inline-error" role="alert" hidden></div>
     </div>
-    <div class="drop-title">Tarik &amp; lepas file PDF resi di sini</div>
-    <div class="drop-hint">atau klik untuk memilih. Bisa banyak file sekaligus.</div>
+    <dl class="rules">
+      <div><dt>Urutan</dt><dd>Ekspedisi, lalu nama barang A sampai Z, lalu qty.</dd></div>
+      <div><dt>Qty</dt><dd>Qty 1 dan qty 2 ke atas selalu jadi kelompok sendiri, tidak pernah digabung.</dd></div>
+      <div><dt>Resi terpotong</dt><dd>Halaman tanpa nomor resi, termasuk yang kosong, tetap ikut ke resi sebelumnya.</dd></div>
+    </dl>
   </section>
 
-  <section id="files" class="files" hidden></section>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="side" aria-label="File, pengaturan, dan unduhan">
+      <section class="block" aria-labelledby="fileTitle">
+        <div class="block-head">
+          <h2 id="fileTitle">File</h2>
+          <button type="button" id="addBtn" class="btn btn-small">Tambah file</button>
+        </div>
+        <ul id="fileList" class="file-list"></ul>
+        <div id="fileError" class="inline-error" role="alert" hidden></div>
+      </section>
 
-  <section id="progress" class="progress" hidden>
-    <div class="progress-label" id="progressLabel">Membaca…</div>
-    <div class="bar"><div id="progressBar"></div></div>
-  </section>
+      <section class="block" aria-labelledby="optTitle">
+        <h2 id="optTitle">Pengaturan urutan</h2>
+        <label class="check"><input type="checkbox" id="optCourier" checked><span>Pisahkan per ekspedisi</span></label>
+        <label class="check"><input type="checkbox" id="optGift"><span>Gabungkan pesanan yang bedanya hanya FREE GIFT</span></label>
+        <label class="check"><input type="checkbox" id="optSep"><span>Sisipkan halaman pemisah antar kelompok</span></label>
+      </section>
 
-  <section id="result" hidden>
-    <div class="stats" id="stats"></div>
+      <section class="block" aria-labelledby="courierTitle">
+        <h2 id="courierTitle">Ekspedisi yang dicetak</h2>
+        <div id="courierFilter"></div>
+      </section>
 
-    <div class="panel controls">
-      <div class="opts">
-        <label class="chk"><input type="checkbox" id="optCourier" checked> Pisahkan per ekspedisi</label>
-        <label class="chk"><input type="checkbox" id="optGift"> Gabungkan yang beda hanya di FREE GIFT</label>
-        <label class="chk"><input type="checkbox" id="optSep"> Sisipkan halaman pemisah antar grup</label>
+      <section class="block slip" aria-labelledby="outTitle">
+        <h2 id="outTitle">PDF hasil</h2>
+        <dl id="outSummary" class="out-summary"></dl>
+        <button type="button" class="btn btn-primary btn-block" id="btnPdf">Unduh PDF terurut</button>
+        <button type="button" class="btn btn-block" id="btnPdfSplit">Unduh terpisah per ekspedisi</button>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnCsv">Unduh CSV</button>
+          <button type="button" class="btn" id="btnPrint">Cetak rekap</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </aside>
+
+    <section class="results" id="hasil" aria-labelledby="resTitle" tabindex="-1">
+      <div class="res-head">
+        <h2 id="resTitle">Hasil sortir</h2>
+        <p id="summary" class="res-summary"></p>
       </div>
-      <div class="couriers" id="courierFilter" aria-label="Pilih ekspedisi"></div>
-      <div class="actions">
-        <button class="btn primary" id="btnPdf">Unduh PDF terurut</button>
-        <button class="btn" id="btnPdfSplit">Unduh PDF per ekspedisi</button>
-        <button class="btn" id="btnCsv">Unduh rekap (CSV)</button>
-        <button class="btn" id="btnPrint">Cetak rekap</button>
+      <div id="notice"></div>
+
+      <div class="tabbar">
+        <div role="tablist" aria-label="Tampilan hasil" class="tabs">
+          <button type="button" role="tab" id="tab-groups" aria-controls="panel-groups" aria-selected="true" class="tab">Urutan kelompok</button>
+          <button type="button" role="tab" id="tab-products" aria-controls="panel-products" aria-selected="false" tabindex="-1" class="tab">Total barang</button>
+          <button type="button" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1" class="tab">Perlu dicek <span id="checkCount" class="count"></span></button>
+        </div>
+        <div class="search">
+          <label for="search">Cari</label>
+          <input type="search" id="search" placeholder="Nama barang atau nomor resi" autocomplete="off">
+        </div>
       </div>
-    </div>
 
-    <div class="tabs" role="tablist">
-      <button role="tab" class="tab active" data-tab="groups">Urutan grup</button>
-      <button role="tab" class="tab" data-tab="products">Rekap barang</button>
-      <button role="tab" class="tab" data-tab="check">Perlu dicek <span id="checkCount" class="pill"></span></button>
-      <input type="search" id="search" class="search" placeholder="Cari nama barang / no. resi…">
-    </div>
-
-    <div id="tab-groups" class="tabpane"></div>
-    <div id="tab-products" class="tabpane" hidden></div>
-    <div id="tab-check" class="tabpane" hidden></div>
-  </section>
+      <div role="tabpanel" id="panel-groups" aria-labelledby="tab-groups" tabindex="0"></div>
+      <div role="tabpanel" id="panel-products" aria-labelledby="tab-products" tabindex="0" hidden></div>
+      <div role="tabpanel" id="panel-check" aria-labelledby="tab-check" tabindex="0" hidden></div>
+    </section>
+  </div>
 </main>
 
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer class="foot">
+  <div class="wrap">File diproses di browser ini dan tidak dikirim ke server mana pun. Aplikasi tetap bisa dipakai tanpa internet.</div>
+</footer>
+
+<div id="dropHint" class="drop-hint" aria-hidden="true"><span>Lepaskan untuk menambahkan file</span></div>
 
 <script type="text/plain" id="pdfWorkerSrc">/*__PDF_WORKER__*/</script>
 <script>/*__PDFJS__*/</script>

@@ -1,251 +1,412 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sortir Resi</title>
-<style>:root {
-  --bg: #f6f7f9;
+<script>
+  // Terapkan tema tersimpan sebelum halaman tampil, supaya tidak berkedip.
+  try { if (localStorage.getItem('sortir-resi-tema') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+</script>
+<style>/*
+  Sortir Resi. Arah desain: DESIGN.md (tenang & rapi, hijau tua, PC gudang, terang + mode gelap).
+  Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.
+  Hijau tua: satu-satunya warna merek, dipakai untuk aksi utama dan penanda aktif.
+  Kuning tanah: aksen yang menandai qty lebih dari 1 dan resi yang perlu dicek, karena keduanya harus dilihat packer.
+  Latar putih tulang: mengikuti kertas label thermal, sehingga layar terasa sama dengan yang dicetak.
+*/
+:root {
+  --bg: #f4f2ed;
   --surface: #ffffff;
-  --surface-2: #f0f2f5;
-  --text: #1b1f24;
-  --muted: #5d6673;
-  --border: #dde1e6;
-  --accent: #0f6cbd;
-  --accent-ink: #ffffff;
-  --accent-soft: #e6f0fa;
-  --warn: #b25e00;
-  --warn-soft: #fff3e0;
-  --ok: #1a7f37;
-  --spx: #ee4d2d;
-  --jnt: #c8102e;
-  --sicepat: #d71f26;
-  --other: #6b7280;
-  --q1: #e9ecef;
-  --q1-ink: #343a40;
-  --qn: #fde68a;
-  --qn-ink: #6b4500;
-  --radius: 10px;
+  --surface-2: #f7f6f2;
+  --text: #1d2420;
+  --muted: #565e59;
+  --line: #e2dfd7;
+  --line-ctrl: #8c877c;
+  --brand: #1e5b43;
+  --brand-hover: #174a36;
+  --brand-ink: #ffffff;
+  --brand-soft: #e3ede7;
+  --brand-text: #1e5b43;
+  --amber-bg: #f7e3b0;
+  --amber-ink: #5a4100;
+  --warn: #7a4300;
+  --warn-soft: #fbf1dd;
+  --focus: #1e5b43;
+  --radius: 6px;
+  --radius-lg: 8px;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #111418;
-    --surface: #191d22;
-    --surface-2: #22272e;
-    --text: #e6e9ed;
-    --muted: #9aa4b1;
-    --border: #2f363e;
-    --accent: #4ea1ff;
-    --accent-ink: #0b1220;
-    --accent-soft: #15283d;
-    --warn: #f0a44b;
-    --warn-soft: #2e2214;
-    --q1: #2b3139;
-    --q1-ink: #d5dae0;
-    --qn: #5a4410;
-    --qn-ink: #ffe3a1;
-    color-scheme: dark;
-  }
-}
 :root[data-theme="dark"] {
-  --bg: #111418; --surface: #191d22; --surface-2: #22272e; --text: #e6e9ed; --muted: #9aa4b1;
-  --border: #2f363e; --accent: #4ea1ff; --accent-ink: #0b1220; --accent-soft: #15283d;
-  --warn: #f0a44b; --warn-soft: #2e2214; --q1: #2b3139; --q1-ink: #d5dae0; --qn: #5a4410; --qn-ink: #ffe3a1;
+  --bg: #121614;
+  --surface: #1a1f1c;
+  --surface-2: #222924;
+  --text: #e6eae7;
+  --muted: #a2aca5;
+  --line: #2c332e;
+  --line-ctrl: #6b746e;
+  --brand: #6cc39a;
+  --brand-hover: #86d1ad;
+  --brand-ink: #0d1f16;
+  --brand-soft: #1d3329;
+  --brand-text: #7fcca6;
+  --amber-bg: #4a380d;
+  --amber-ink: #ffe2a3;
+  --warn: #f0b75a;
+  --warn-soft: #2d2412;
+  --focus: #7fcca6;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Font sistem: aplikasi harus jalan offline di PC gudang, dan Segoe UI/Roboto tajam di ukuran kecil. */
+  font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
-.top { background: var(--surface); border-bottom: 1px solid var(--border); }
-.top-inner { padding-top: 18px; padding-bottom: 16px; }
-h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
-.sub { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
-main { padding-top: 18px; padding-bottom: 60px; }
+main { flex: 1; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.3; }
+.wrap { width: 100%; max-width: 1360px; margin: 0 auto; padding: 0 24px; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: Consolas, "Cascadia Mono", ui-monospace, Menlo, monospace; font-size: 13.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
+/* Interaksi: kursor dan fokus diatur sekali di sini. */
+button, summary, label.check, [role="tab"], a[href], select { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: 12px; top: -48px; background: var(--surface); color: var(--text); padding: 10px 14px; border: 1px solid var(--line-ctrl); border-radius: var(--radius); z-index: 20; }
+.skip:focus { top: 12px; }
+body.on-start .skip { display: none; }
+
+/* Bar atas */
+.appbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.appbar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.brand h1 { font-size: 19px; font-weight: 650; color: var(--brand-text); letter-spacing: -0.005em; }
+.brand-sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Tombol */
+.btn {
+  font: inherit; font-size: 14.5px; font-weight: 550;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--line-ctrl); border-radius: var(--radius);
+  background: var(--surface); color: var(--text);
+  transition: background-color .12s, border-color .12s;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--text); }
+.btn:active { background: var(--line); }
+.btn:disabled { opacity: .55; }
+.btn:disabled:hover { background: var(--surface); border-color: var(--line-ctrl); }
+.btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 650; }
+.btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+.btn-primary:active { background: var(--brand-hover); box-shadow: inset 0 2px 0 rgba(0, 0, 0, .18); }
+.btn-primary:disabled:hover { background: var(--brand); border-color: var(--brand); }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--muted); }
+.btn-quiet:hover { background: var(--surface-2); border-color: var(--line-ctrl); color: var(--text); }
+.btn-small { min-height: 44px; padding: 0 12px; font-size: 13.5px; }
+.btn-block { width: 100%; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Progres */
+.progress { margin: 20px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px 16px; }
+.progress-text { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 8px; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > div { height: 100%; width: 0; background: var(--brand); }
+
+/* Layar awal (belum ada file) */
+.start { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 32px; align-items: start; padding: 40px 0 56px; }
 .drop {
-  border: 2px dashed var(--border);
   background: var(--surface);
-  border-radius: var(--radius);
-  padding: 28px 16px;
+  border: 2px dashed var(--line-ctrl);
+  border-radius: var(--radius-lg);
+  padding: 48px 32px;
   text-align: center;
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
 }
-.drop:hover, .drop:focus-visible, .drop.over { border-color: var(--accent); background: var(--accent-soft); outline: none; }
-.drop-icon { color: var(--accent); }
-.drop-title { font-weight: 600; font-size: 16px; margin-top: 6px; }
-.drop-hint { color: var(--muted); margin-top: 2px; }
-.drop.compact { padding: 12px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; text-align: left; }
-.drop.compact .drop-icon svg { width: 22px; height: 22px; }
-.drop.compact .drop-title { margin: 0; font-size: 14px; }
+.drop.over, body.dragging .drop { border-color: var(--brand); background: var(--brand-soft); }
+.drop-ico { width: 48px; height: 48px; fill: none; stroke: var(--brand-text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.drop h2 { font-size: 22px; font-weight: 650; margin-top: 12px; }
+.drop-lead { color: var(--muted); max-width: 46ch; margin: 8px auto 24px; }
+.rules { margin: 0; padding: 8px 0 0; display: grid; gap: 0; }
+.rules div { padding: 16px 0; border-top: 1px dashed var(--line-ctrl); }
+.rules div:last-child { border-bottom: 1px dashed var(--line-ctrl); }
+.rules dt { font-weight: 650; font-size: 14px; }
+.rules dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.inline-error { margin-top: 16px; text-align: left; color: var(--warn); background: var(--warn-soft); border: 1px solid var(--warn); border-radius: var(--radius); padding: 10px 12px; font-size: 14px; }
 
-.files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.file-chip {
-  display: inline-flex; align-items: center; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-  padding: 4px 6px 4px 12px; font-size: 13px; max-width: 100%;
-}
-.file-chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; }
-.file-chip .meta { color: var(--muted); }
-.file-chip button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 999px; }
-.file-chip button:hover { background: var(--surface-2); color: var(--text); }
-.btn-clear { border: 0; background: transparent; color: var(--accent); cursor: pointer; font: inherit; padding: 4px 6px; }
+/* Area kerja: panel samping + hasil */
+.workspace { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px 0 48px; }
+.side { position: sticky; top: 16px; display: grid; gap: 12px; max-height: calc(100vh - 32px); overflow: auto; padding-bottom: 2px; }
+.block { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; }
+.block h2 { font-size: 14px; font-weight: 650; margin-bottom: 8px; }
+.block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.block-head h2 { margin: 0; }
 
-.progress { margin-top: 14px; }
-.progress-label { color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
-.bar { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
-.bar > div { height: 100%; width: 0; background: var(--accent); transition: width .1s; }
+.file-list { list-style: none; margin: 0; padding: 0; }
+.file-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.file-list li:first-child { border-top: 0; }
+.file-name { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 12.5px; color: var(--muted); }
+.file-meta.warn { color: var(--warn); }
+.icon-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--muted); }
+.icon-btn:hover { border-color: var(--line-ctrl); color: var(--text); background: var(--surface-2); }
+.icon-btn:active { background: var(--line); }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0 12px; }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
-.stat .k { color: var(--muted); font-size: 12px; }
-.stat .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.stat.warn .v { color: var(--warn); }
+.check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; font-size: 14px; border-top: 1px solid var(--line); }
+.block h2 + .check { border-top: 0; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--brand); flex: none; cursor: pointer; }
+.check .n { margin-left: auto; color: var(--muted); }
+.check:hover span:first-of-type { text-decoration: underline; text-underline-offset: 3px; }
 
-.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
-.controls { display: grid; gap: 10px; }
-.opts { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.chk input { width: 16px; height: 16px; accent-color: var(--accent); }
-.couriers { display: flex; flex-wrap: wrap; gap: 6px; }
-.cchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; cursor: pointer; user-select: none; background: var(--surface); }
-.cchip input { margin: 0; accent-color: var(--accent); }
-.cchip .n { color: var(--muted); font-variant-numeric: tabular-nums; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn { font: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-.btn:hover { background: var(--surface-2); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-.btn.primary:hover { filter: brightness(1.08); }
-.btn:disabled { opacity: .55; cursor: progress; }
+/* Ringkasan PDF hasil, bergaya potongan struk (motif garis putus-putus = sobekan label) */
+.out-summary { margin: 0 0 14px; padding: 10px 0; border-top: 1px dashed var(--line-ctrl); border-bottom: 1px dashed var(--line-ctrl); display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+.out-summary dt { color: var(--muted); }
+.out-summary dd { margin: 0; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.slip .btn + .btn, .slip .btn + .btn-row { margin-top: 8px; }
+.status { margin: 10px 0 0; font-size: 13.5px; color: var(--brand-text); min-height: 1.5em; }
+.status.warn { color: var(--warn); }
 
-.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 16px 0 8px; border-bottom: 1px solid var(--border); }
-.tab { font: inherit; border: 0; background: transparent; color: var(--muted); padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
-.pill { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 12px; text-align: center; }
-.pill:empty { display: none; }
-.search { margin-left: auto; font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); width: 260px; max-width: 100%; margin-bottom: 6px; }
+/* Hasil */
+.results { min-width: 0; }
+.results:focus { outline: none; }
+.res-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; }
+.res-head h2 { font-size: 20px; font-weight: 650; }
+.res-summary { margin: 0; color: var(--muted); font-size: 14.5px; }
+.callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border-radius: var(--radius-lg); margin-bottom: 12px; font-size: 14px; }
+.callout.warn { background: var(--warn-soft); border: 1px solid var(--warn); color: var(--warn); }
+.callout.ok { background: var(--brand-soft); color: var(--brand-text); border: 1px solid transparent; }
+.callout .btn { color: var(--text); }
 
-.section-h { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 8px; }
-.section-h h2 { margin: 0; font-size: 16px; }
-.section-h .meta { color: var(--muted); }
+.tabbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; border-bottom: 1px solid var(--line-ctrl); margin-bottom: 16px; }
+.tabs { display: flex; gap: 4px; }
+.tab { font: inherit; font-size: 14.5px; min-height: 44px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: transparent; color: var(--muted); }
+.tab:hover { color: var(--text); background: var(--surface-2); }
+.tab[aria-selected="true"] { color: var(--text); font-weight: 650; border-bottom-color: var(--brand); }
+.count { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 6px; border-radius: 4px; background: var(--amber-bg); color: var(--amber-ink); font-size: 12.5px; font-weight: 650; text-align: center; }
+.count:empty { display: none; }
+.search { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
+.search label { font-size: 14px; color: var(--muted); }
+.search input { font: inherit; font-size: 14px; min-height: 40px; width: 280px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line-ctrl); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+[role="tabpanel"]:focus-visible { outline-offset: 4px; }
 
-.grp { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; overflow: hidden; }
-.grp > summary { list-style: none; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; cursor: pointer; }
+/* Daftar kelompok */
+.courier-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 24px 0 8px; }
+.courier-head:first-child { margin-top: 0; }
+.courier-head h3 { font-size: 17px; font-weight: 650; }
+.courier-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.sub-head { font-size: 14px; font-weight: 650; margin: 16px 0 6px; color: var(--muted); }
+
+.glist { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.gcols, .grp > summary { display: grid; grid-template-columns: 44px minmax(0, 1fr) 84px 76px 110px 28px; gap: 12px; align-items: center; padding: 0 14px; }
+.gcols { min-height: 36px; font-size: 12.5px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.gcols span:nth-child(n+3) { text-align: right; }
+.grp { border-top: 1px solid var(--line); }
+.grp:first-of-type { border-top: 0; }
+.gcols + .grp { border-top: 0; }
+.grp > summary { list-style: none; min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
 .grp > summary::-webkit-details-marker { display: none; }
-.grp[open] > summary { border-bottom: 1px solid var(--border); background: var(--surface-2); }
-.gno { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
-.gname { font-weight: 600; overflow-wrap: anywhere; }
-.gextra { color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
-.gift { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin-right: 4px; }
-.gright { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-.qty { font-weight: 700; padding: 3px 10px; border-radius: 6px; background: var(--q1); color: var(--q1-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.qty.multi { background: var(--qn); color: var(--qn-ink); }
-.cnt { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cnt b { font-size: 16px; }
-.pg { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.badge { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; padding: 1px 7px; border-radius: 4px; letter-spacing: .02em; }
-.badge.SPX { background: var(--spx); }
-.badge.JNT { background: var(--jnt); }
-.badge.SiCepat { background: var(--sicepat); }
-.badge.LAINNYA { background: var(--other); }
-.mix { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--warn-soft); color: var(--warn); margin-left: 6px; vertical-align: 1px; }
+.grp > summary:hover { background: var(--surface-2); }
+.grp[open] > summary { background: var(--surface-2); border-bottom: 1px dashed var(--line-ctrl); }
+.g-no { color: var(--muted); font-size: 13px; text-align: right; }
+.g-name { font-weight: 600; overflow-wrap: anywhere; }
+.g-extra { font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 2px; overflow-wrap: anywhere; }
+.g-courier { display: inline-block; font-size: 12px; font-weight: 650; padding: 0 6px; border: 1px solid var(--line-ctrl); border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
+.g-mix { font-size: 12.5px; color: var(--warn); font-weight: 600; margin-left: 6px; }
+.g-qty { justify-self: end; }
+.qty { display: inline-block; min-width: 52px; text-align: center; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line-ctrl); font-weight: 650; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qty.multi { background: var(--amber-bg); color: var(--amber-ink); border-color: var(--amber-bg); }
+.g-count { text-align: right; font-variant-numeric: tabular-nums; }
+.g-count b { font-size: 16px; }
+.g-pages { text-align: right; color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chev { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; justify-self: end; }
+.grp[open] .chev { transform: rotate(180deg); }
 
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--surface-2); position: sticky; top: 0; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
-.tbl-wrap { overflow-x: auto; }
-.grp .tbl-wrap { max-height: 360px; overflow: auto; }
-.flag { color: var(--warn); font-size: 12px; }
-.flag-info { color: var(--muted); font-size: 12px; }
-.empty { color: var(--muted); padding: 24px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.resi-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.resi-table th, .resi-table td { text-align: left; padding: 8px 14px; vertical-align: top; }
+.resi-table th { font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--surface); }
+.resi-table tbody tr { border-top: 1px dashed var(--line); }
+.resi-table td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.resi-table .src { color: var(--muted); font-size: 13px; }
+.flag { color: var(--warn); font-size: 13px; margin-top: 2px; }
+.tag { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--line-ctrl); border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+.tbl-scroll { overflow-x: auto; }
 
-.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(30px); opacity: 0; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px; transition: .2s; pointer-events: none; max-width: calc(100% - 32px); }
-.toast.show { opacity: 1; transform: translateX(-50%); }
+.panel-table { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.panel-table .resi-table th { background: var(--surface-2); }
+.panel-table tfoot td { border-top: 1px solid var(--line-ctrl); font-weight: 650; }
+.gift { font-size: 12px; font-weight: 650; color: var(--brand-text); margin-right: 4px; }
 
-@media (max-width: 640px) {
-  .grp > summary { grid-template-columns: 28px 1fr; }
-  .gright { grid-column: 2; justify-content: flex-start; }
-  .search { width: 100%; margin-left: 0; }
+.empty { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px; color: var(--muted); }
+.empty strong { color: var(--text); display: block; margin-bottom: 4px; }
+.section-gap { margin-top: 24px; }
+.section-gap h3 { font-size: 16px; margin-bottom: 4px; }
+.section-gap > p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+
+.foot { border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; padding: 16px 0; background: var(--surface); }
+
+/* Petunjuk saat file diseret ke jendela */
+.drop-hint { position: fixed; inset: 0; display: none; place-items: center; background: rgba(20, 40, 30, .28); z-index: 30; pointer-events: none; }
+.drop-hint span { background: var(--surface); color: var(--text); border: 2px dashed var(--brand); border-radius: var(--radius-lg); padding: 20px 28px; font-weight: 650; }
+body.dragging .drop-hint { display: grid; }
+body.dragging.on-start .drop-hint { display: none; }
+
+/* Layar sedang: panel samping pindah ke atas, kontrol jadi dua kolom */
+@media (max-width: 1080px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; max-height: none; overflow: visible; grid-template-columns: 1fr 1fr; }
+  .start { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 28px; }
+}
+/* Layar sempit: satu kolom, ukuran lebih kecil, baris kelompok ditata ulang */
+@media (max-width: 720px) {
+  body { font-size: 14.5px; }
+  .wrap { padding: 0 16px; }
+  .brand-sub { display: none; }
+  .side { grid-template-columns: minmax(0, 1fr); }
+  .drop { padding: 32px 16px; }
+  .drop h2 { font-size: 19px; }
+  .gcols { display: none; }
+  .grp > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; }
+  .g-no { display: none; }
+  .g-main { flex: 1 1 100%; }
+  .g-qty, .g-count, .g-pages { text-align: left; }
+  .chev { margin-left: auto; }
+  .search { width: 100%; }
+  .search input { width: 100%; }
+  .tabs { width: 100%; overflow-x: auto; }
+  .tab { padding: 0 10px; white-space: nowrap; }
+  .resi-table th, .resi-table td { padding: 8px 10px; }
+  /* Tabel resi di dalam kelompok jadi kartu bertumpuk: lima kolom tidak muat di layar HP */
+  .grp .resi-table thead { display: none; }
+  .grp .resi-table, .grp .resi-table tbody, .grp .resi-table tr, .grp .resi-table td { display: block; }
+  .grp .resi-table tr { padding: 8px 0; }
+  .grp .resi-table td { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 3px 14px; text-align: left; white-space: normal; }
+  .grp .resi-table td::before { content: attr(data-label); color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif; font-size: 12.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }
 
 @media print {
-  .top, .drop, .files, .controls, .tabs, .stats, .toast, .progress { display: none !important; }
+  .appbar, .side, .tabbar, .foot, .progress, .skip, .drop-hint, #notice { display: none !important; }
   body { background: #fff; color: #000; }
-  .tabpane { display: block !important; }
-  .tabpane[data-print="0"] { display: none !important; }
-  .grp { break-inside: avoid; border-color: #999; }
-  .grp .tbl-wrap { max-height: none; }
+  .workspace { display: block; padding: 0; }
 }
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap top-inner">
-    <div>
+<a class="skip" href="#hasil">Lompat ke hasil sortir</a>
+
+<header class="appbar">
+  <div class="wrap appbar-in">
+    <div class="brand">
       <h1>Sortir Resi</h1>
-      <p class="sub">Urutkan label SPX, J&amp;T, dan SiCepat berdasarkan nama barang dan qty. Semua diproses di browser ini, tidak ada yang diunggah ke server.</p>
+      <p class="brand-sub">Urutkan label SPX, J&amp;T, dan SiCepat per nama barang dan qty sebelum dicetak.</p>
     </div>
+    <button type="button" id="themeBtn" class="btn btn-quiet" aria-pressed="false">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      <span id="themeLabel">Mode gelap</span>
+    </button>
   </div>
 </header>
 
-<main class="wrap">
-  <section id="drop" class="drop" tabindex="0" role="button" aria-label="Pilih file PDF resi">
-    <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
-    <div class="drop-icon" aria-hidden="true">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+<main class="wrap" id="main">
+  <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+
+  <div id="progress" class="progress" role="status" aria-live="polite" hidden>
+    <div class="progress-text"><span id="progressLabel">Membaca file…</span><span id="progressPct" class="num"></span></div>
+    <div class="bar" aria-hidden="true"><div id="progressBar"></div></div>
+  </div>
+
+  <section id="start" class="start" aria-labelledby="startTitle">
+    <div id="drop" class="drop">
+      <svg class="drop-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 6h15l9 9v27H13z"/><path d="M28 6v9h9"/><path d="M19 27h12M19 33h8"/></svg>
+      <h2 id="startTitle">Masukkan PDF label resi</h2>
+      <p class="drop-lead">Tarik file ke kotak ini atau pilih dari komputer. Beberapa file sekaligus boleh, dan SPX, J&amp;T, serta SiCepat boleh dicampur.</p>
+      <button type="button" id="pickBtn" class="btn btn-primary">Pilih file PDF</button>
+      <div id="startError" class="inline-error" role="alert" hidden></div>
     </div>
-    <div class="drop-title">Tarik &amp; lepas file PDF resi di sini</div>
-    <div class="drop-hint">atau klik untuk memilih. Bisa banyak file sekaligus.</div>
+    <dl class="rules">
+      <div><dt>Urutan</dt><dd>Ekspedisi, lalu nama barang A sampai Z, lalu qty.</dd></div>
+      <div><dt>Qty</dt><dd>Qty 1 dan qty 2 ke atas selalu jadi kelompok sendiri, tidak pernah digabung.</dd></div>
+      <div><dt>Resi terpotong</dt><dd>Halaman tanpa nomor resi, termasuk yang kosong, tetap ikut ke resi sebelumnya.</dd></div>
+    </dl>
   </section>
 
-  <section id="files" class="files" hidden></section>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="side" aria-label="File, pengaturan, dan unduhan">
+      <section class="block" aria-labelledby="fileTitle">
+        <div class="block-head">
+          <h2 id="fileTitle">File</h2>
+          <button type="button" id="addBtn" class="btn btn-small">Tambah file</button>
+        </div>
+        <ul id="fileList" class="file-list"></ul>
+        <div id="fileError" class="inline-error" role="alert" hidden></div>
+      </section>
 
-  <section id="progress" class="progress" hidden>
-    <div class="progress-label" id="progressLabel">Membaca…</div>
-    <div class="bar"><div id="progressBar"></div></div>
-  </section>
+      <section class="block" aria-labelledby="optTitle">
+        <h2 id="optTitle">Pengaturan urutan</h2>
+        <label class="check"><input type="checkbox" id="optCourier" checked><span>Pisahkan per ekspedisi</span></label>
+        <label class="check"><input type="checkbox" id="optGift"><span>Gabungkan pesanan yang bedanya hanya FREE GIFT</span></label>
+        <label class="check"><input type="checkbox" id="optSep"><span>Sisipkan halaman pemisah antar kelompok</span></label>
+      </section>
 
-  <section id="result" hidden>
-    <div class="stats" id="stats"></div>
+      <section class="block" aria-labelledby="courierTitle">
+        <h2 id="courierTitle">Ekspedisi yang dicetak</h2>
+        <div id="courierFilter"></div>
+      </section>
 
-    <div class="panel controls">
-      <div class="opts">
-        <label class="chk"><input type="checkbox" id="optCourier" checked> Pisahkan per ekspedisi</label>
-        <label class="chk"><input type="checkbox" id="optGift"> Gabungkan yang beda hanya di FREE GIFT</label>
-        <label class="chk"><input type="checkbox" id="optSep"> Sisipkan halaman pemisah antar grup</label>
+      <section class="block slip" aria-labelledby="outTitle">
+        <h2 id="outTitle">PDF hasil</h2>
+        <dl id="outSummary" class="out-summary"></dl>
+        <button type="button" class="btn btn-primary btn-block" id="btnPdf">Unduh PDF terurut</button>
+        <button type="button" class="btn btn-block" id="btnPdfSplit">Unduh terpisah per ekspedisi</button>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnCsv">Unduh CSV</button>
+          <button type="button" class="btn" id="btnPrint">Cetak rekap</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </aside>
+
+    <section class="results" id="hasil" aria-labelledby="resTitle" tabindex="-1">
+      <div class="res-head">
+        <h2 id="resTitle">Hasil sortir</h2>
+        <p id="summary" class="res-summary"></p>
       </div>
-      <div class="couriers" id="courierFilter" aria-label="Pilih ekspedisi"></div>
-      <div class="actions">
-        <button class="btn primary" id="btnPdf">Unduh PDF terurut</button>
-        <button class="btn" id="btnPdfSplit">Unduh PDF per ekspedisi</button>
-        <button class="btn" id="btnCsv">Unduh rekap (CSV)</button>
-        <button class="btn" id="btnPrint">Cetak rekap</button>
+      <div id="notice"></div>
+
+      <div class="tabbar">
+        <div role="tablist" aria-label="Tampilan hasil" class="tabs">
+          <button type="button" role="tab" id="tab-groups" aria-controls="panel-groups" aria-selected="true" class="tab">Urutan kelompok</button>
+          <button type="button" role="tab" id="tab-products" aria-controls="panel-products" aria-selected="false" tabindex="-1" class="tab">Total barang</button>
+          <button type="button" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1" class="tab">Perlu dicek <span id="checkCount" class="count"></span></button>
+        </div>
+        <div class="search">
+          <label for="search">Cari</label>
+          <input type="search" id="search" placeholder="Nama barang atau nomor resi" autocomplete="off">
+        </div>
       </div>
-    </div>
 
-    <div class="tabs" role="tablist">
-      <button role="tab" class="tab active" data-tab="groups">Urutan grup</button>
-      <button role="tab" class="tab" data-tab="products">Rekap barang</button>
-      <button role="tab" class="tab" data-tab="check">Perlu dicek <span id="checkCount" class="pill"></span></button>
-      <input type="search" id="search" class="search" placeholder="Cari nama barang / no. resi…">
-    </div>
-
-    <div id="tab-groups" class="tabpane"></div>
-    <div id="tab-products" class="tabpane" hidden></div>
-    <div id="tab-check" class="tabpane" hidden></div>
-  </section>
+      <div role="tabpanel" id="panel-groups" aria-labelledby="tab-groups" tabindex="0"></div>
+      <div role="tabpanel" id="panel-products" aria-labelledby="tab-products" tabindex="0" hidden></div>
+      <div role="tabpanel" id="panel-check" aria-labelledby="tab-check" tabindex="0" hidden></div>
+    </section>
+  </div>
 </main>
 
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer class="foot">
+  <div class="wrap">File diproses di browser ini dan tidak dikirim ke server mana pun. Aplikasi tetap bisa dipakai tanpa internet.</div>
+</footer>
+
+<div id="dropHint" class="drop-hint" aria-hidden="true"><span>Lepaskan untuk menambahkan file</span></div>
 
 <script type="text/plain" id="pdfWorkerSrc">/**
  * @licstart The following is the entire license notice for the
@@ -669,7 +830,7 @@ function finalizeLabel(l) {
   }
   const sum = l.items.reduce((s, i) => s + i.qty, 0);
   if (!l.items.length && !l.orphan) l.warnings.push('Nama barang tidak terbaca');
-  if (l.totalQty != null && sum !== l.totalQty) l.warnings.push(`Total Qty ${l.totalQty} ≠ jumlah item terbaca ${sum}`);
+  if (l.totalQty != null && sum !== l.totalQty) l.warnings.push(`Total Qty di label ${l.totalQty}, tetapi barang yang terbaca ${sum}`);
   if (l.totalQty == null) l.totalQty = sum;
   if (!l.resi && !l.orphan) l.warnings.push('Nomor resi tidak terbaca');
   if (l.hasBlankPage) l.warnings.push('Ada halaman lanjutan kosong (ikut disertakan)');
@@ -753,179 +914,243 @@ function productSummary(labels) {
 (function () {
   'use strict';
 
-  // ---------- Setup pdf.js worker (diambil dari script inline agar bisa dibuka offline via file://)
+  // pdf.js worker diambil dari script inline agar aplikasi bisa dibuka offline lewat file://
   try {
     const src = document.getElementById('pdfWorkerSrc').textContent;
-    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    pdfjsLib.GlobalWorkerOptions.workerSrc = url;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   } catch (e) {
     console.warn('Worker pdf.js gagal dibuat, memakai main thread', e);
   }
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const COURIER_CLASS = { SPX: 'SPX', 'J&T': 'JNT', SiCepat: 'SiCepat', LAINNYA: 'LAINNYA' };
   const COURIER_LABEL = { SPX: 'SPX', 'J&T': 'J&T', SiCepat: 'SiCepat', LAINNYA: 'Lainnya' };
+  const fmt = (n) => Number(n).toLocaleString('id-ID');
+  const range = (a, b) => (a === b ? `${a}` : `${a}-${b}`);
+  const cleanName = (s) => String(s || '').replace(/\s+-\s*$/, '');
+  // Label "+ FREE GIFT" sudah ditampilkan terpisah, jadi awalan yang sama di nama produk dibuang
+  const giftName = (s) => cleanName(s).replace(/^\[?\s*FREE\s*GIFT\s*\]?\s*/i, '');
 
   const state = {
-    files: [],        // { name, bytes: Uint8Array, pages, labels }
+    files: [],
     labels: [],
     groups: [],
     courierOn: { SPX: true, 'J&T': true, SiCepat: true, LAINNYA: true },
-    tab: 'groups',
     query: '',
+    totalOutPages: 0,
   };
 
-  // ---------- File input
-  const drop = $('drop');
+  // ---------- Tema
+  const themeBtn = $('themeBtn');
+  function applyThemeButton() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeBtn.setAttribute('aria-pressed', String(dark));
+    $('themeLabel').textContent = dark ? 'Mode terang' : 'Mode gelap';
+  }
+  themeBtn.addEventListener('click', () => {
+    const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    try { localStorage.setItem('sortir-resi-tema', dark ? 'dark' : 'light'); } catch (e) { /* penyimpanan diblokir: tema tetap berlaku untuk sesi ini */ }
+    applyThemeButton();
+  });
+  applyThemeButton();
+
+  // ---------- Input file
   const fileInput = $('file');
-  drop.addEventListener('click', () => fileInput.click());
-  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  $('pickBtn').addEventListener('click', () => fileInput.click());
+  $('addBtn').addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => { addFiles([...fileInput.files]); fileInput.value = ''; });
-  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', (e) => addFiles([...e.dataTransfer.files]));
+
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => {
+    if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+    e.preventDefault(); dragDepth++; document.body.classList.add('dragging');
+  });
+  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
   window.addEventListener('dragover', (e) => e.preventDefault());
-  window.addEventListener('drop', (e) => { e.preventDefault(); if (e.target !== drop && !drop.contains(e.target)) addFiles([...e.dataTransfer.files]); });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+    if (e.dataTransfer && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
+  });
 
   let busy = false;
   const queue = [];
+  const errors = [];
 
   async function addFiles(list) {
     const pdfs = list.filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
-    if (!pdfs.length) { toast('Pilih file berformat PDF.'); return; }
+    const others = list.filter((f) => !pdfs.includes(f));
+    if (others.length) errors.push(`${others.map((f) => f.name).join(', ')} bukan file PDF, jadi dilewati.`);
     queue.push(...pdfs);
     if (busy) return;
     busy = true;
-    $('progress').hidden = false;
+    setBusyUi(true);
     try {
       while (queue.length) {
         const f = queue.shift();
-        if (state.files.some((x) => x.name === f.name && x.size === f.size)) { toast(`"${f.name}" sudah dimuat.`); continue; }
+        if (state.files.some((x) => x.name === f.name && x.size === f.size)) { errors.push(`${f.name} sudah dimuat sebelumnya.`); continue; }
         await loadFile(f);
       }
     } finally {
       busy = false;
-      $('progress').hidden = true;
+      setBusyUi(false);
       rebuild();
     }
+  }
+
+  function setBusyUi(on) {
+    $('progress').hidden = !on;
+    $('pickBtn').disabled = on;
+    $('addBtn').disabled = on;
+    if (on) setProgress('Menyiapkan file…', 0);
   }
 
   async function loadFile(f) {
     const bytes = new Uint8Array(await f.arrayBuffer());
     const entry = { name: f.name, size: f.size, bytes, pages: 0, labels: [], id: Math.random().toString(36).slice(2) };
     try {
-      // pdf.js memindahkan buffer ke worker → kirim salinan, simpan aslinya untuk pdf-lib
+      // pdf.js memindahkan buffer ke worker, jadi kirim salinan dan simpan aslinya untuk pdf-lib
       const doc = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
       entry.pages = doc.numPages;
-      const r = await parseDocument(doc, 0, f.name, (p, n) => setProgress(`Membaca ${f.name}: halaman ${p} dari ${n}`, p / n));
+      const r = await parseDocument(doc, 0, f.name, (p, n) => setProgress(`Membaca ${f.name}, halaman ${p} dari ${n}`, p / n));
       entry.labels = r.labels;
       await doc.destroy();
       state.files.push(entry);
     } catch (err) {
-      console.error(err);
-      toast(`Gagal membaca "${f.name}": ${err.message || err}`);
+      console.warn(`File dilewati: ${f.name}`, err && err.name);
+      const why = /password/i.test(String(err && err.message)) ? 'file dikunci kata sandi' : 'file rusak atau bukan PDF label';
+      errors.push(`${f.name} tidak bisa dibaca (${why}).`);
     }
   }
 
   function setProgress(text, frac) {
     $('progressLabel').textContent = text;
+    $('progressPct').textContent = `${Math.round(frac * 100)}%`;
     $('progressBar').style.width = `${Math.round(frac * 100)}%`;
   }
 
-  function renderFiles() {
-    const el = $('files');
-    el.hidden = !state.files.length;
-    drop.classList.toggle('compact', state.files.length > 0);
-    drop.querySelector('.drop-title').textContent = state.files.length ? 'Tambah file PDF resi' : 'Tarik & lepas file PDF resi di sini';
-    el.innerHTML = state.files.map((f) =>
-      `<span class="file-chip"><span class="nm" title="${esc(f.name)}">${esc(f.name)}</span>` +
-      `<span class="meta">${f.labels.filter((l) => !l.orphan).length} resi · ${f.pages} hal.</span>` +
-      `<button data-rm="${f.id}" aria-label="Hapus ${esc(f.name)}" title="Hapus">×</button></span>`).join('') +
-      (state.files.length > 1 ? '<button class="btn-clear" id="clearAll">Hapus semua</button>' : '');
-    el.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => {
-      state.files = state.files.filter((f) => f.id !== b.dataset.rm);
-      rebuild();
-    }));
-    const ca = $('clearAll');
-    if (ca) ca.addEventListener('click', () => { state.files = []; rebuild(); });
+  function showErrors() {
+    const box = state.files.length ? $('fileError') : $('startError');
+    const other = state.files.length ? $('startError') : $('fileError');
+    other.hidden = true; other.textContent = '';
+    if (!errors.length) { box.hidden = true; box.textContent = ''; return; }
+    box.innerHTML = errors.map(esc).join('<br>');
+    box.hidden = false;
+    errors.length = 0;
   }
 
-  // ---------- Pengelompokan
+  // ---------- Data & pengelompokan
   function rebuild() {
     state.labels = [];
-    state.files.forEach((f, fi) => {
-      for (const l of f.labels) { l.fileIndex = fi; state.labels.push(l); }
-    });
+    state.files.forEach((f, fi) => { for (const l of f.labels) { l.fileIndex = fi; state.labels.push(l); } });
+    const has = state.files.length > 0;
+    $('start').hidden = has;
+    $('workspace').hidden = !has;
+    document.body.classList.toggle('on-start', !has);
     renderFiles();
-    $('result').hidden = !state.labels.length;
-    if (!state.labels.length) return;
-    regroup();
+    showErrors();
+    if (has) regroup();
   }
 
   function opts() {
     return { byCourier: $('optCourier').checked, ignoreGift: $('optGift').checked, separators: $('optSep').checked };
   }
-
-  function activeLabels() {
-    return state.labels.filter((l) => state.courierOn[l.courier] !== false);
-  }
+  const activeLabels = () => state.labels.filter((l) => state.courierOn[l.courier] !== false);
 
   function regroup() {
     const o = opts();
     state.groups = groupLabels(activeLabels(), o);
-    // Hitung posisi halaman di PDF hasil
     let page = 1;
     for (const g of state.groups) {
       if (o.separators) page += 1;
       g.pageStart = page;
       for (const l of g.labels) { l.outPage = page; page += l.pages.length; }
       g.pageEnd = page - 1;
-      g.pageCount = g.pageEnd - g.pageStart + 1;
     }
     state.totalOutPages = page - 1;
     render();
   }
-
   ['optCourier', 'optGift', 'optSep'].forEach((id) => $(id).addEventListener('change', regroup));
 
   // ---------- Render
   function render() {
-    renderStats();
     renderCourierFilter();
+    renderOutSummary();
+    renderSummary();
+    renderNotice();
     renderGroups();
     renderProducts();
     renderCheck();
   }
 
-  function renderStats() {
-    const ls = state.labels.filter((l) => !l.orphan);
-    const by = (c) => ls.filter((l) => l.courier === c).length;
-    const pages = state.labels.reduce((s, l) => s + l.pages.length, 0);
-    const cont = state.labels.filter((l) => l.pages.length > 1).length;
-    const warn = state.labels.filter((l) => l.warnings.length).length;
-    const cards = [
-      ['Total resi', ls.length],
-      ['Total halaman', pages],
-      ['SPX', by('SPX')],
-      ['J&T', by('J&T')],
-      ['SiCepat', by('SiCepat')],
-    ];
-    if (by('LAINNYA')) cards.push(['Lainnya', by('LAINNYA')]);
-    cards.push(['Resi 2+ halaman', cont]);
-    cards.push(['Perlu dicek', warn, warn ? 'warn' : '']);
-    $('stats').innerHTML = cards.map(([k, v, c]) => `<div class="stat ${c || ''}"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`).join('');
+  function renderFiles() {
+    $('fileList').innerHTML = state.files.map((f) => {
+      const n = f.labels.filter((l) => !l.orphan).length;
+      const meta = n ? `${fmt(n)} resi, ${fmt(f.pages)} halaman` : `Tidak ada resi terbaca di ${fmt(f.pages)} halaman`;
+      return `<li><div style="min-width:0"><div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>` +
+        `<div class="file-meta${n ? '' : ' warn'}">${meta}</div></div>` +
+        `<button type="button" class="icon-btn" data-rm="${f.id}" aria-label="Hapus ${esc(f.name)}" title="Hapus file">` +
+        '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>';
+    }).join('');
+    $('fileList').querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => {
+      state.files = state.files.filter((f) => f.id !== b.dataset.rm);
+      setStatus('');
+      rebuild();
+      if (state.files.length) $('addBtn').focus(); else $('pickBtn').focus();
+    }));
   }
 
   function renderCourierFilter() {
     const present = COURIER_ORDER.filter((c) => state.labels.some((l) => l.courier === c));
-    const el = $('courierFilter');
-    el.innerHTML = present.map((c) => {
+    $('courierFilter').innerHTML = present.map((c) => {
       const n = state.labels.filter((l) => l.courier === c && !l.orphan).length;
-      return `<label class="cchip"><input type="checkbox" data-c="${esc(c)}" ${state.courierOn[c] !== false ? 'checked' : ''}>` +
-        `<span class="badge ${COURIER_CLASS[c]}">${esc(COURIER_LABEL[c])}</span><span class="n">${n}</span></label>`;
+      return `<label class="check"><input type="checkbox" data-c="${esc(c)}" ${state.courierOn[c] !== false ? 'checked' : ''}>` +
+        `<span>${esc(COURIER_LABEL[c])}</span><span class="n num">${fmt(n)} resi</span></label>`;
     }).join('');
-    el.querySelectorAll('input').forEach((i) => i.addEventListener('change', () => { state.courierOn[i.dataset.c] = i.checked; regroup(); }));
+    $('courierFilter').querySelectorAll('input').forEach((i) => i.addEventListener('change', () => {
+      state.courierOn[i.dataset.c] = i.checked;
+      regroup();
+      const again = $('courierFilter').querySelector(`input[data-c="${i.dataset.c}"]`);
+      if (again) again.focus();
+    }));
+  }
+
+  function renderOutSummary() {
+    const all = state.groups.flatMap((g) => g.labels);
+    const n = all.filter((l) => !l.orphan).length;
+    const orphans = all.length - n;
+    $('outSummary').innerHTML =
+      `<dt>Resi</dt><dd>${fmt(n)}</dd>` +
+      (orphans ? `<dt>Halaman tanpa resi</dt><dd>${fmt(orphans)}</dd>` : '') +
+      `<dt>Kelompok</dt><dd>${fmt(state.groups.length)}</dd>` +
+      `<dt>Halaman</dt><dd>${fmt(state.totalOutPages)}</dd>`;
+    const none = all.length === 0;
+    ['btnPdf', 'btnPdfSplit', 'btnCsv', 'btnPrint'].forEach((id) => { $(id).disabled = none || !!activeBtn; });
+    if (none) setStatus('Pilih minimal satu ekspedisi untuk membuat PDF.', true);
+    else if ($('status').classList.contains('warn') && /ekspedisi/.test($('status').textContent)) setStatus('');
+  }
+
+  function renderSummary() {
+    const ls = state.labels.filter((l) => !l.orphan);
+    const pages = state.labels.reduce((s, l) => s + l.pages.length, 0);
+    const parts = COURIER_ORDER.map((c) => [c, ls.filter((l) => l.courier === c).length]).filter(([, n]) => n);
+    $('summary').textContent = `${fmt(ls.length)} resi dari ${fmt(state.files.length)} file, ${fmt(pages)} halaman. ` +
+      parts.map(([c, n]) => `${COURIER_LABEL[c]} ${fmt(n)}`).join(', ') + '.';
+  }
+
+  function renderNotice() {
+    const w = state.labels.filter((l) => l.warnings.length).length;
+    const cont = state.labels.filter((l) => l.pages.length > 1).length;
+    const el = $('notice');
+    if (!state.labels.length) { el.innerHTML = ''; return; }
+    if (w) {
+      el.innerHTML = `<div class="callout warn" role="status"><span><strong>${fmt(w)} resi perlu dicek manual</strong> karena ada isi yang tidak terbaca lengkap.</span>` +
+        '<button type="button" class="btn btn-small" id="goCheck">Lihat daftarnya</button></div>';
+      $('goCheck').addEventListener('click', () => selectTab('tab-check', true));
+    } else {
+      el.innerHTML = `<div class="callout ok"><span>Semua resi terbaca lengkap dan Total Qty cocok dengan jumlah barang.` +
+        `${cont ? ` ${fmt(cont)} resi punya halaman lanjutan dan tetap disortir bersama resinya.` : ''}</span></div>`;
+    }
   }
 
   function matches(g) {
@@ -934,136 +1159,179 @@ function productSummary(labels) {
     if (g.sig.includes(q)) return true;
     return g.labels.some((l) => (l.resi || '').toUpperCase().includes(q) || (l.orderNo || '').toUpperCase().includes(q));
   }
-
-  function qtyLabel(g) {
-    if (g.orphan) return '—';
-    return `Qty ${g.mainQty || g.qty}`;
-  }
-
+  const qtyOf = (g) => g.mainQty || g.qty;
   function groupTitle(g) {
     if (g.orphan) return 'Halaman tanpa nomor resi (cek manual)';
-    if (g.unreadable) return '(Nama barang tidak terbaca)';
-    const mains = g.items.filter((i) => !i.gift);
-    if (g.mixed) return mains.map((i) => `${i.name} ×${i.qty}`).join(' + ');
+    if (g.unreadable) return 'Nama barang tidak terbaca';
+    if (g.mixed) return g.items.filter((i) => !i.gift).map((i) => `${i.name} ×${i.qty}`).join(' + ');
     return g.mainName;
+  }
+  const itemsHtml = (l) => l.items.map((i) => `${esc(cleanName(i.name))} <b>×${i.qty}</b>`).join('<br>') || '<span class="flag">Tidak terbaca</span>';
+
+  const COLS = '<div class="gcols" aria-hidden="true"><span>No.</span><span>Barang</span><span>Qty/resi</span><span>Resi</span><span>Halaman</span><span></span></div>';
+
+  function groupRow(g, byCourier) {
+    const idx = state.groups.indexOf(g) + 1;
+    const gifts = g.items.filter((i) => i.gift);
+    const extra = gifts.map((i) => `<span class="gift">+ FREE GIFT</span>${esc(giftName(i.name))} ×${i.qty}`).join('<br>');
+    const multi = qtyOf(g) > 1;
+    const courier = !byCourier ? `<span class="g-courier">${esc(COURIER_LABEL[g.labels[0].courier])}</span>` : '';
+    return `<details class="grp"><summary>
+      <span class="g-no num">${idx}</span>
+      <span class="g-main"><span class="g-name">${courier}${esc(groupTitle(g))}${g.mixed ? '<span class="g-mix">campuran</span>' : ''}</span>
+        ${extra ? `<span class="g-extra" style="display:block">${extra}</span>` : ''}</span>
+      <span class="g-qty"><span class="qty${multi ? ' multi' : ''}">${g.orphan ? '-' : `Qty ${qtyOf(g)}`}</span></span>
+      <span class="g-count"><b>${fmt(g.labels.length)}</b> resi</span>
+      <span class="g-pages">hal. ${range(g.pageStart, g.pageEnd)}</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="tbl-scroll"><table class="resi-table">
+      <thead><tr><th class="r" scope="col">Hal. PDF</th><th scope="col">No. resi</th><th scope="col">No. pesanan</th><th scope="col">Isi paket</th><th scope="col">Asal</th></tr></thead>
+      <tbody>${g.labels.map((l) => `<tr>
+        <td class="r" data-label="Hal. PDF"><div>${range(l.outPage, l.outPage + l.pages.length - 1)}</div></td>
+        <td class="mono" data-label="No. resi"><div>${esc(l.resi || 'Tidak terbaca')}${l.pages.length > 1 ? `<span class="tag">${l.pages.length} hal.</span>` : ''}${l.warnings.length ? `<div class="flag">${l.warnings.map(esc).join('<br>')}</div>` : ''}</div></td>
+        <td class="mono" data-label="No. pesanan"><div>${esc(l.orderNo || '-')}</div></td>
+        <td data-label="Isi paket"><div>${itemsHtml(l)}</div></td>
+        <td class="src" data-label="Asal"><div>${esc(l.fileName)}, hal. ${l.pages.map((p) => p.pageIndex + 1).join(', ')}</div></td></tr>`).join('')}
+      </tbody></table></div></details>`;
   }
 
   function renderGroups() {
-    const el = $('tab-groups');
+    const el = $('panel-groups');
     const gs = state.groups.filter(matches);
-    if (!gs.length) { el.innerHTML = `<div class="empty">${state.groups.length ? 'Tidak ada yang cocok dengan pencarian.' : 'Tidak ada resi untuk ekspedisi yang dipilih.'}</div>`; return; }
+    if (!state.groups.length) {
+      el.innerHTML = '<div class="empty"><strong>Tidak ada resi untuk ditampilkan.</strong>Semua ekspedisi sedang tidak dicentang. Centang minimal satu di panel "Ekspedisi yang dicetak".</div>';
+      return;
+    }
+    if (!gs.length) {
+      el.innerHTML = `<div class="empty"><strong>Tidak ada yang cocok dengan "${esc(state.query)}".</strong>Coba kata lain dari nama barang, atau nomor resi lengkap.</div>`;
+      return;
+    }
     const byCourier = opts().byCourier;
     let html = '';
-    let lastC = null, lastMixed = null;
-    gs.forEach((g) => {
-      const idx = state.groups.indexOf(g) + 1;
-      if (byCourier && g.courier !== lastC) {
-        const cg = state.groups.filter((x) => x.courier === g.courier);
-        const n = cg.reduce((s, x) => s + x.labels.length, 0);
-        html += `<div class="section-h"><h2><span class="badge ${COURIER_CLASS[g.courier]}">${esc(COURIER_LABEL[g.courier])}</span></h2><span class="meta">${n} resi · ${cg.length} grup · hal. ${cg[0].pageStart}–${cg[cg.length - 1].pageEnd}</span></div>`;
-        lastC = g.courier; lastMixed = null;
+    const sections = byCourier ? COURIER_ORDER.map((c) => gs.filter((g) => g.courier === c)).filter((a) => a.length) : [gs];
+    for (const sec of sections) {
+      if (byCourier) {
+        const c = sec[0].courier;
+        const all = state.groups.filter((x) => x.courier === c);
+        const n = all.reduce((s, x) => s + x.labels.length, 0);
+        html += `<div class="courier-head"><h3>${esc(COURIER_LABEL[c])}</h3><p>${fmt(n)} resi dalam ${fmt(all.length)} kelompok, halaman ${range(all[0].pageStart, all[all.length - 1].pageEnd)}</p></div>`;
       }
-      if (g.mixed && lastMixed === false) html += `<div class="section-h"><h2 style="font-size:14px">Pesanan campuran (lebih dari 1 jenis barang)</h2></div>`;
-      lastMixed = g.mixed;
-      const gifts = g.items.filter((i) => i.gift);
-      const extra = gifts.map((i) => `<span class="gift">+ GIFT</span>${esc(i.name)} ×${i.qty}`).join('<br>');
-      const multi = (g.mainQty || g.qty) > 1;
-      html += `<details class="grp"><summary>
-        <div class="gno">${idx}</div>
-        <div><div class="gname">${!byCourier ? `<span class="badge ${COURIER_CLASS[g.labels[0].courier]}">${esc(COURIER_LABEL[g.labels[0].courier])}</span> ` : ''}${esc(groupTitle(g))}${g.mixed ? '<span class="mix">CAMPURAN</span>' : ''}</div>
-          ${extra ? `<div class="gextra">${extra}</div>` : ''}</div>
-        <div class="gright">
-          <span class="qty ${multi ? 'multi' : ''}" title="Qty barang per resi">${esc(qtyLabel(g))}</span>
-          <span class="cnt"><b>${g.labels.length}</b> resi</span>
-          <span class="pg">hal. ${g.pageStart}${g.pageEnd !== g.pageStart ? '–' + g.pageEnd : ''}</span>
-        </div></summary>
-        <div class="tbl-wrap"><table><thead><tr><th class="num">Hal.</th><th>No. Resi</th><th>No. Pesanan</th><th>Isi</th><th>Asal file</th></tr></thead><tbody>
-        ${g.labels.map((l) => `<tr><td class="num">${l.outPage}${l.pages.length > 1 ? '–' + (l.outPage + l.pages.length - 1) : ''}</td>
-          <td class="mono">${esc(l.resi || '—')}${l.pages.length > 1 ? ` <span class="flag-info">(${l.pages.length} hal.)</span>` : ''}${l.warnings.length ? `<div class="flag">${l.warnings.map(esc).join('<br>')}</div>` : ''}</td>
-          <td class="mono">${esc(l.orderNo || '—')}</td>
-          <td>${l.items.map((i) => `${esc(i.name.replace(/\s+-\s*$/, ''))} <b>×${i.qty}</b>`).join('<br>') || '—'}</td>
-          <td class="flag-info">${esc(l.fileName)} · hal. ${l.pages.map((p) => p.pageIndex + 1).join(', ')}</td></tr>`).join('')}
-        </tbody></table></div></details>`;
-    });
+      const single = sec.filter((g) => !g.mixed);
+      const mixed = sec.filter((g) => g.mixed);
+      if (single.length) html += `<div class="glist">${COLS}${single.map((g) => groupRow(g, byCourier)).join('')}</div>`;
+      if (mixed.length) {
+        html += '<h4 class="sub-head">Pesanan campuran (lebih dari satu jenis barang)</h4>';
+        html += `<div class="glist">${COLS}${mixed.map((g) => groupRow(g, byCourier)).join('')}</div>`;
+      }
+    }
     el.innerHTML = html;
   }
 
   function renderProducts() {
-    const el = $('tab-products');
+    const el = $('panel-products');
     const q = state.query.trim().toUpperCase();
-    const rows = productSummary(activeLabels()).filter((p) => !q || p.name.toUpperCase().includes(q));
+    const all = productSummary(activeLabels());
+    const rows = all.filter((p) => !q || p.name.toUpperCase().includes(q));
+    if (!all.length) { el.innerHTML = '<div class="empty"><strong>Belum ada barang.</strong>Centang minimal satu ekspedisi untuk melihat total barang.</div>'; return; }
+    if (!rows.length) { el.innerHTML = `<div class="empty"><strong>Tidak ada barang yang cocok dengan "${esc(state.query)}".</strong>Coba kata lain.</div>`; return; }
     const total = rows.reduce((s, r) => s + r.pcs, 0);
-    el.innerHTML = rows.length ? `<div class="panel tbl-wrap" style="padding:0"><table>
-      <thead><tr><th class="num">#</th><th>Nama barang</th><th>SKU</th><th class="num">Jumlah resi</th><th class="num">Total pcs</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${r.gift ? '<span class="gift">GIFT</span>' : ''}${esc(r.name)}</td><td class="mono">${esc(r.sku || '')}</td><td class="num">${r.resi}</td><td class="num"><b>${r.pcs}</b></td></tr>`).join('')}
-      <tr><td></td><td><b>Total</b></td><td></td><td></td><td class="num"><b>${total}</b></td></tr></tbody></table></div>`
-      : '<div class="empty">Tidak ada data.</div>';
+    el.innerHTML = `<p class="res-summary" style="margin-bottom:10px">Jumlah yang perlu diambil dari rak untuk semua resi di PDF hasil.</p>
+      <div class="panel-table tbl-scroll"><table class="resi-table">
+      <thead><tr><th class="r" scope="col">No.</th><th scope="col">Nama barang</th><th scope="col">SKU</th><th class="r" scope="col">Resi</th><th class="r" scope="col">Total pcs</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td class="r">${i + 1}</td><td>${r.gift ? `<span class="gift">FREE GIFT</span>${esc(giftName(r.name))}` : esc(r.name)}</td><td class="mono">${esc(r.sku || '-')}</td><td class="r">${fmt(r.resi)}</td><td class="r"><b>${fmt(r.pcs)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td></td><td>Total</td><td></td><td></td><td class="r">${fmt(total)}</td></tr></tfoot></table></div>`;
+  }
+
+  function checkTable(list, showWarn) {
+    return `<div class="panel-table tbl-scroll"><table class="resi-table"><thead><tr><th scope="col">No. resi</th><th scope="col">Ekspedisi</th><th scope="col">Isi terbaca</th><th scope="col">Asal</th><th class="r" scope="col">Hal. PDF</th>${showWarn ? '<th scope="col">Yang perlu dicek</th>' : ''}</tr></thead><tbody>
+      ${list.map((l) => {
+        const inOut = l.outPage != null && state.courierOn[l.courier] !== false;
+        return `<tr><td class="mono">${esc(l.resi || 'Tidak terbaca')}</td><td>${esc(COURIER_LABEL[l.courier])}</td><td>${itemsHtml(l)}</td>
+        <td class="src">${esc(l.fileName)}, hal. ${l.pages.map((p) => p.pageIndex + 1).join(', ')}</td>
+        <td class="r">${inOut ? range(l.outPage, l.outPage + l.pages.length - 1) : 'tidak dicetak'}</td>
+        ${showWarn ? `<td class="flag">${l.warnings.map(esc).join('<br>')}</td>` : ''}</tr>`;
+      }).join('')}</tbody></table></div>`;
   }
 
   function renderCheck() {
-    const el = $('tab-check');
+    const el = $('panel-check');
     const ws = state.labels.filter((l) => l.warnings.length);
     const cont = state.labels.filter((l) => l.pages.length > 1 && !l.warnings.length);
-    $('checkCount').textContent = ws.length || '';
+    $('checkCount').textContent = ws.length ? fmt(ws.length) : '';
     let html = '';
     if (ws.length) {
-      html += `<div class="section-h"><h2>Perlu dicek manual</h2><span class="meta">${ws.length} resi</span></div>` + tableFor(ws, true);
+      html += `<div><h3 class="sub-head" style="margin-top:0">Perlu dicek manual (${fmt(ws.length)} resi)</h3>` +
+        '<p class="res-summary" style="margin-bottom:10px">Cocokkan dengan label fisiknya sebelum dikemas. Resi ini tetap ada di PDF hasil.</p>' + checkTable(ws, true) + '</div>';
     } else {
-      html += '<div class="empty">Semua resi terbaca lengkap dan Total Qty cocok dengan jumlah barang.</div>';
+      html += '<div class="empty"><strong>Tidak ada yang perlu dicek.</strong>Semua resi terbaca lengkap dan Total Qty di tiap resi cocok dengan jumlah barang yang terbaca.</div>';
     }
     if (cont.length) {
-      html += `<div class="section-h"><h2>Resi lebih dari 1 halaman</h2><span class="meta">${cont.length} resi. Halaman lanjutannya ikut tersortir bersama resinya.</span></div>` + tableFor(cont, false);
+      html += `<div class="section-gap"><h3>Resi lebih dari satu halaman (${fmt(cont.length)})</h3><p>Halaman lanjutannya ikut disortir dan dicetak tepat setelah resinya.</p>${checkTable(cont, false)}</div>`;
     }
     el.innerHTML = html;
   }
 
-  function tableFor(list, showWarn) {
-    return `<div class="panel tbl-wrap" style="padding:0"><table><thead><tr><th>No. Resi</th><th>Ekspedisi</th><th>Isi terbaca</th><th>Asal</th><th class="num">Hal. hasil</th>${showWarn ? '<th>Catatan</th>' : ''}</tr></thead><tbody>
-      ${list.map((l) => `<tr><td class="mono">${esc(l.resi || '—')}</td><td><span class="badge ${COURIER_CLASS[l.courier]}">${esc(COURIER_LABEL[l.courier])}</span></td>
-      <td>${l.items.map((i) => `${esc(i.name.replace(/\s+-\s*$/, ''))} <b>×${i.qty}</b>`).join('<br>') || '—'}</td>
-      <td class="flag-info">${esc(l.fileName)} · hal. ${l.pages.map((p) => p.pageIndex + 1).join(', ')}</td>
-      <td class="num">${l.outPage != null && state.courierOn[l.courier] !== false ? l.outPage : '—'}</td>
-      ${showWarn ? `<td class="flag">${l.warnings.map(esc).join('<br>')}</td>` : ''}</tr>`).join('')}
-    </tbody></table></div>`;
+  // ---------- Tab (pola ARIA tabs: panah kiri/kanan, Home, End)
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function selectTab(id, focusPanel) {
+    tabs.forEach((t) => {
+      const on = t.id === id;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focusPanel) $(document.getElementById(id).getAttribute('aria-controls')).focus();
   }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectTab(t.id));
+    t.addEventListener('keydown', (e) => {
+      let j = null;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      if (j == null) return;
+      e.preventDefault(); selectTab(tabs[j].id); tabs[j].focus();
+    });
+  });
 
-  // ---------- Tabs & search
-  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
-    state.tab = t.dataset.tab;
-    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
-    ['groups', 'products', 'check'].forEach((k) => { $('tab-' + k).hidden = k !== state.tab; });
-  }));
   let st;
   $('search').addEventListener('input', (e) => {
     clearTimeout(st);
     st = setTimeout(() => { state.query = e.target.value; renderGroups(); renderProducts(); }, 150);
   });
 
-  // ---------- Ekspor PDF
-  function ascii(s) {
-    return String(s).normalize('NFKD').replace(/[×]/g, 'x').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '');
+  // ---------- Status di panel unduhan
+  function setStatus(msg, warn) {
+    const s = $('status');
+    s.textContent = msg;
+    s.classList.toggle('warn', !!warn);
   }
 
+  // ---------- Ekspor PDF
+  function ascii(s) {
+    return String(s).normalize('NFKD').replace(/[×]/g, 'x').replace(/[^\x20-\x7E]/g, '');
+  }
   function wrap(text, font, size, maxW) {
-    const words = text.split(/\s+/);
     const lines = [];
     let cur = '';
-    for (const w of words) {
-      const t = cur ? cur + ' ' + w : w;
+    for (const w of text.split(/\s+/)) {
+      const t = cur ? `${cur} ${w}` : w;
       if (font.widthOfTextAtSize(t, size) > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
     }
     if (cur) lines.push(cur);
     return lines;
   }
 
-  async function buildPdf(groups, withSep) {
+  async function buildPdf(groups, withSep, onStep) {
     const { PDFDocument, StandardFonts, rgb } = PDFLib;
     const out = await PDFDocument.create();
     const srcDocs = new Map();
     const font = withSep ? await out.embedFont(StandardFonts.Helvetica) : null;
     const bold = withSep ? await out.embedFont(StandardFonts.HelveticaBold) : null;
-    let done = 0;
     const total = groups.reduce((s, g) => s + g.labels.length, 0);
+    let done = 0;
     for (const g of groups) {
       if (withSep) {
         const first = g.labels[0];
@@ -1072,8 +1340,9 @@ function productSummary(labels) {
         const p = out.addPage([width, height]);
         const m = 16;
         let y = height - m - 22;
-        p.drawText(ascii(COURIER_LABEL[g.labels[0].courier] || ''), { x: m, y, size: 22, font: bold });
-        p.drawText(ascii(qtyLabel(g).toUpperCase()), { x: width - m - bold.widthOfTextAtSize(ascii(qtyLabel(g).toUpperCase()), 22), y, size: 22, font: bold });
+        const qty = g.orphan ? '' : `QTY ${qtyOf(g)}`;
+        p.drawText(ascii(COURIER_LABEL[first.courier] || ''), { x: m, y, size: 22, font: bold });
+        if (qty) p.drawText(qty, { x: width - m - bold.widthOfTextAtSize(qty, 22), y, size: 22, font: bold });
         y -= 14;
         p.drawLine({ start: { x: m, y }, end: { x: width - m, y }, thickness: 1.2, color: rgb(0, 0, 0) });
         y -= 20;
@@ -1084,14 +1353,14 @@ function productSummary(labels) {
         }
         y -= 10;
         p.drawText(`${g.labels.length} resi`, { x: m, y: Math.max(y, 40), size: 18, font: bold });
-        p.drawText(ascii(`Grup ${groups.indexOf(g) + 1} dari ${groups.length}`), { x: m, y: m, size: 8, font });
+        p.drawText(ascii(`Kelompok ${groups.indexOf(g) + 1} dari ${groups.length}`), { x: m, y: m, size: 8, font });
       }
       for (const l of g.labels) {
         const src = await getSrc(srcDocs, l.fileIndex);
         const pages = await out.copyPages(src, l.pages.map((p) => p.pageIndex));
         pages.forEach((pg) => out.addPage(pg));
         done++;
-        if (done % 25 === 0) { setBtnText(`Menyusun… ${Math.round((done / total) * 100)}%`); await new Promise((r) => setTimeout(r)); }
+        if (done % 25 === 0) { onStep(done / total); await new Promise((r) => setTimeout(r)); }
       }
     }
     return out.save();
@@ -1102,15 +1371,24 @@ function productSummary(labels) {
     return cache.get(fi);
   }
 
-  let activeBtn = null, activeBtnText = '';
-  function setBtnText(t) { if (activeBtn) activeBtn.textContent = t; }
+  let activeBtn = null;
   async function withBusy(btn, fn) {
     if (activeBtn) return;
-    activeBtn = btn; activeBtnText = btn.textContent;
-    document.querySelectorAll('.actions .btn').forEach((b) => { b.disabled = true; });
-    try { await fn(); } catch (e) { console.error(e); toast('Gagal: ' + (e.message || e)); } finally {
-      btn.textContent = activeBtnText; activeBtn = null;
-      document.querySelectorAll('.actions .btn').forEach((b) => { b.disabled = false; });
+    activeBtn = btn;
+    const label = btn.textContent;
+    const actions = ['btnPdf', 'btnPdfSplit', 'btnCsv', 'btnPrint'].map($);
+    actions.forEach((b) => { b.disabled = true; });
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      await fn((frac) => { btn.textContent = `Menyusun PDF… ${Math.round(frac * 100)}%`; });
+    } catch (e) {
+      console.error(e);
+      setStatus(`Gagal membuat file: ${e.message || e}. Coba muat ulang halaman lalu ulangi.`, true);
+    } finally {
+      btn.textContent = label;
+      btn.removeAttribute('aria-busy');
+      activeBtn = null;
+      actions.forEach((b) => { b.disabled = false; });
     }
   }
 
@@ -1119,92 +1397,86 @@ function productSummary(labels) {
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
   }
-
   function download(bytes, name, type) {
-    const blob = new Blob([bytes], { type });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = URL.createObjectURL(new Blob([bytes], { type }));
     a.download = name;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   }
 
-  $('btnPdf').addEventListener('click', (e) => withBusy(e.currentTarget, async () => {
-    if (!state.groups.length) { toast('Tidak ada resi untuk diunduh.'); return; }
-    const bytes = await buildPdf(state.groups, opts().separators);
-    download(bytes, `resi-terurut-${stamp()}.pdf`, 'application/pdf');
-    toast(`PDF terurut dibuat: ${state.groups.reduce((s, g) => s + g.labels.length, 0)} resi, ${state.totalOutPages} halaman.`);
+  $('btnPdf').addEventListener('click', (e) => withBusy(e.currentTarget, async (step) => {
+    setStatus('Menyusun PDF terurut…');
+    const bytes = await buildPdf(state.groups, opts().separators, step);
+    const name = `resi-terurut-${stamp()}.pdf`;
+    download(bytes, name, 'application/pdf');
+    const n = state.groups.reduce((s, g) => s + g.labels.filter((l) => !l.orphan).length, 0);
+    setStatus(`${name} diunduh: ${fmt(n)} resi, ${fmt(state.totalOutPages)} halaman.`);
   }));
 
-  $('btnPdfSplit').addEventListener('click', (e) => withBusy(e.currentTarget, async () => {
+  $('btnPdfSplit').addEventListener('click', (e) => withBusy(e.currentTarget, async (step) => {
     const o = opts();
     const couriers = COURIER_ORDER.filter((c) => state.courierOn[c] !== false && state.labels.some((l) => l.courier === c));
-    if (!couriers.length) { toast('Tidak ada resi untuk diunduh.'); return; }
+    const names = [];
     for (const c of couriers) {
+      setStatus(`Menyusun PDF ${COURIER_LABEL[c]}…`);
       const gs = groupLabels(state.labels.filter((l) => l.courier === c), o);
-      const bytes = await buildPdf(gs, o.separators);
-      download(bytes, `resi-${c.replace('&', 'n')}-terurut-${stamp()}.pdf`, 'application/pdf');
+      const bytes = await buildPdf(gs, o.separators, step);
+      const name = `resi-${COURIER_LABEL[c].replace('&', 'n').toLowerCase()}-terurut-${stamp()}.pdf`;
+      download(bytes, name, 'application/pdf');
+      names.push(name);
       await new Promise((r) => setTimeout(r, 400));
     }
-    toast(`${couriers.length} file PDF dibuat (satu per ekspedisi).`);
+    setStatus(`${names.length} file diunduh: ${names.join(', ')}.`);
   }));
 
   function csvCell(v) {
     const s = String(v == null ? '' : v);
     return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
-
   $('btnCsv').addEventListener('click', () => {
-    const rows = [['Urutan', 'Grup', 'Ekspedisi', 'Nama barang', 'Qty barang per resi', 'Free gift', 'No. resi', 'No. pesanan', 'Total Qty resi', 'Halaman di PDF hasil', 'Asal file', 'Halaman asal', 'Catatan']];
+    const rows = [['Urutan', 'Kelompok', 'Ekspedisi', 'Nama barang', 'Qty barang per resi', 'Free gift', 'No. resi', 'No. pesanan', 'Total Qty resi', 'Halaman di PDF hasil', 'Asal file', 'Halaman asal', 'Catatan']];
     let n = 0;
     state.groups.forEach((g, gi) => {
       for (const l of g.labels) {
         n++;
-        rows.push([n, gi + 1, COURIER_LABEL[l.courier], groupTitle(g), g.mainQty || g.qty,
+        rows.push([n, gi + 1, COURIER_LABEL[l.courier], groupTitle(g), qtyOf(g),
           g.items.filter((i) => i.gift).map((i) => `${i.name} x${i.qty}`).join(' | '),
-          l.resi || '', l.orderNo || '', l.totalQty, l.outPage + (l.pages.length > 1 ? '-' + (l.outPage + l.pages.length - 1) : ''),
+          l.resi || '', l.orderNo || '', l.totalQty, range(l.outPage, l.outPage + l.pages.length - 1),
           l.fileName, l.pages.map((p) => p.pageIndex + 1).join(','), l.warnings.join(' | ')]);
       }
     });
-    const csv = '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n');
-    download(new TextEncoder().encode(csv), `rekap-resi-${stamp()}.csv`, 'text/csv;charset=utf-8');
+    const name = `rekap-resi-${stamp()}.csv`;
+    download(new TextEncoder().encode('﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n')), name, 'text/csv;charset=utf-8');
+    setStatus(`${name} diunduh (${fmt(n)} baris). Bisa dibuka di Excel.`);
   });
 
   $('btnPrint').addEventListener('click', () => {
     const w = window.open('', '_blank');
-    if (!w) { toast('Izinkan pop-up untuk mencetak rekap.'); return; }
-    const gs = state.groups;
+    if (!w) { setStatus('Browser memblokir jendela cetak. Izinkan pop-up untuk halaman ini, lalu klik lagi.', true); return; }
     const prod = productSummary(activeLabels());
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Rekap Resi ${stamp()}</title>
-      <style>body{font:12px/1.35 system-ui,Arial,sans-serif;margin:16px;color:#000}h1{font-size:16px;margin:0 0 8px}h2{font-size:14px;margin:16px 0 6px}
-      table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 6px;text-align:left;vertical-align:top}th{background:#eee}
-      td.n{text-align:right;white-space:nowrap}.g{font-size:11px;color:#444}</style></head><body>
-      <h1>Rekap Resi — ${esc(new Date().toLocaleString('id-ID'))}</h1>
-      <h2>Urutan grup (sesuai PDF terurut)</h2>
-      <table><thead><tr><th>#</th><th>Ekspedisi</th><th>Nama barang</th><th>Qty/resi</th><th>Resi</th><th>Halaman</th></tr></thead><tbody>
-      ${gs.map((g, i) => `<tr><td class="n">${i + 1}</td><td>${esc(COURIER_LABEL[g.labels[0].courier])}</td><td>${esc(groupTitle(g))}${g.items.filter((x) => x.gift).map((x) => `<div class="g">+ ${esc(x.name)} ×${x.qty}</div>`).join('')}</td><td class="n"><b>${esc(qtyLabel(g))}</b></td><td class="n">${g.labels.length}</td><td class="n">${g.pageStart}–${g.pageEnd}</td></tr>`).join('')}
+    w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Resi ${stamp()}</title>
+      <style>body{font:12px/1.4 "Segoe UI",Arial,sans-serif;margin:16px;color:#000}h1{font-size:16px;margin:0 0 8px}h2{font-size:14px;margin:16px 0 6px}
+      table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px 6px;text-align:left;vertical-align:top}th{background:#eee}
+      td.n{text-align:right;white-space:nowrap}.g{font-size:11px;color:#333}</style></head><body>
+      <h1>Rekap Resi, ${esc(new Date().toLocaleString('id-ID'))}</h1>
+      <h2>Urutan kelompok (sama dengan PDF terurut)</h2>
+      <table><thead><tr><th>No.</th><th>Ekspedisi</th><th>Nama barang</th><th>Qty/resi</th><th>Resi</th><th>Halaman</th></tr></thead><tbody>
+      ${state.groups.map((g, i) => `<tr><td class="n">${i + 1}</td><td>${esc(COURIER_LABEL[g.labels[0].courier])}</td><td>${esc(groupTitle(g))}${g.items.filter((x) => x.gift).map((x) => `<div class="g">+ ${esc(x.name)} ×${x.qty}</div>`).join('')}</td><td class="n"><b>${g.orphan ? '-' : `Qty ${qtyOf(g)}`}</b></td><td class="n">${g.labels.length}</td><td class="n">${range(g.pageStart, g.pageEnd)}</td></tr>`).join('')}
       </tbody></table>
       <h2>Total barang yang perlu diambil</h2>
-      <table><thead><tr><th>#</th><th>Nama barang</th><th>Resi</th><th>Pcs</th></tr></thead><tbody>
-      ${prod.map((p, i) => `<tr><td class="n">${i + 1}</td><td>${p.gift ? '[GIFT] ' : ''}${esc(p.name)}</td><td class="n">${p.resi}</td><td class="n"><b>${p.pcs}</b></td></tr>`).join('')}
+      <table><thead><tr><th>No.</th><th>Nama barang</th><th>Resi</th><th>Pcs</th></tr></thead><tbody>
+      ${prod.map((p, i) => `<tr><td class="n">${i + 1}</td><td>${p.gift ? '[FREE GIFT] ' : ''}${esc(p.name)}</td><td class="n">${p.resi}</td><td class="n"><b>${p.pcs}</b></td></tr>`).join('')}
       </tbody></table></body></html>`);
     w.document.close();
     w.focus();
     setTimeout(() => w.print(), 300);
+    setStatus('Rekap dibuka di jendela baru untuk dicetak.');
   });
 
-  // ---------- Toast
-  let tt;
-  function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(tt);
-    tt = setTimeout(() => t.classList.remove('show'), 3500);
-  }
-
-  // Ekspos untuk pengujian otomatis
+  document.body.classList.add('on-start');
+  // Untuk pengujian otomatis
   window.__sortirResi = { state, addFiles };
 })();
 
