@@ -23,3 +23,9 @@ for (const [k, v] of Object.entries(parts)) html = html.split(k).join(v);
 fs.mkdirSync(new URL('./dist/', import.meta.url), { recursive: true });
 fs.writeFileSync(new URL('./dist/sortir-resi.html', import.meta.url), html);
 console.log('dist/sortir-resi.html', (html.length / 1024 / 1024).toFixed(2), 'MB');
+
+// Portal Gudang Otri: halaman utama "/", memakai gaya dan ikon yang sama
+let portal = r('./src/portal.html');
+for (const k of ['/*__STYLE__*/', '/*__ICON_SVG__*/', '/*__ICON_PNG__*/', '/*__ICON_APPLE__*/']) portal = portal.split(k).join(parts[k]);
+fs.writeFileSync(new URL('./dist/index.html', import.meta.url), portal);
+console.log('dist/index.html', (portal.length / 1024).toFixed(0), 'KB');

@@ -877,6 +877,8 @@
   });
 
   document.body.classList.add('on-start');
+  // Tautan ke portal hanya berguna saat dibuka dari situs (Vercel), bukan dari file HTML di komputer
+  if (/^https?:$/.test(location.protocol)) $('portalLink').hidden = false;
   // Untuk pengujian otomatis
   window.__sortirResi = { state, addFiles };
 })();
