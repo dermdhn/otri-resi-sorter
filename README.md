@@ -7,7 +7,8 @@ lalu menghasilkan PDF baru yang sudah terurut dan siap dicetak.
 ## Portal Gudang Otri
 Halaman utama situs (`/`, sumbernya `src/portal.html`) adalah portal berisi tautan ke tiga aplikasi gudang:
 Sortir Resi (`/sortir-resi`), Kartu Stok (warehouse-otri.vercel.app), dan Jadwal Packer (otripacker.pages.dev).
-Untuk menambah atau mengubah aplikasi, edit daftar `<ul class="apps">` di `src/portal.html`, lalu `npm run build`.
+Tampilannya tiga ubin berisi ikon dan nama aplikasi saja. Untuk menambah atau mengubah aplikasi, edit daftar
+`<ul class="tiles">` di `src/portal.html`, lalu `npm run build`.
 Sortir Resi punya tombol **Portal** untuk kembali, yang hanya tampil saat dibuka dari situs.
 
 ## Cara pakai
