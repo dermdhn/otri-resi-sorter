@@ -5,10 +5,12 @@ Aplikasi ini mengurutkan label resi (SPX, J&T, SiCepat) berdasarkan **nama baran
 lalu menghasilkan PDF baru yang sudah terurut dan siap dicetak.
 
 ## Portal Gudang Otri
-Halaman utama situs (`/`, sumbernya `src/portal.html`) adalah portal berisi tautan ke tiga aplikasi gudang:
-Sortir Resi (`/sortir-resi`), Kartu Stok (warehouse-otri.vercel.app), dan Jadwal Packer (otripacker.pages.dev).
-Tampilannya tiga ubin berisi ikon dan nama aplikasi saja. Untuk menambah atau mengubah aplikasi, edit daftar
-`<ul class="tiles">` di `src/portal.html`, lalu `npm run build`.
+Halaman utama situs (`/`, sumbernya `src/portal.html`) adalah portal berisi tautan ke empat aplikasi gudang:
+Sortir Resi (`/sortir-resi`), Kartu Stok (warehouse-otri.vercel.app), Jadwal Packer (otripacker.pages.dev),
+dan Gabung Picklist (gabung-picklist.pages.dev).
+Tampilannya ubin berisi ikon dan nama aplikasi saja: satu baris di PC, 2x2 di layar sedang, bertumpuk di HP.
+Untuk menambah atau mengubah aplikasi, edit daftar `<ul class="tiles">` di `src/portal.html`, lalu `npm run build`.
+Kalau jumlah ubin berubah, sesuaikan juga jumlah kolom `.tiles` di bagian CSS file yang sama.
 Sortir Resi punya tombol **Portal** untuk kembali, yang hanya tampil saat dibuka dari situs.
 
 ## Cara pakai
