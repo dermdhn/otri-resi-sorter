@@ -376,11 +376,21 @@ function finalizeLabel(l) {
  * Qty berbeda SELALU jadi grup sendiri (qty 1 tidak digabung dengan qty 2, 3, 4, ...).
  * opts.byCourier  : kelompokkan per ekspedisi lebih dulu
  * opts.ignoreGift : abaikan item FREE GIFT saat menentukan grup
+ * opts.sortBy     : 'name' (A sampai Z), atau terbanyak dulu menurut 'pcs' (total pcs barang),
+ *                   'qty' (qty per resi), 'resi' (jumlah resi). Nilai seri kembali ke urutan nama.
  */
 export const COURIER_ORDER = ['SPX', 'J&T', 'SiCepat', 'LAINNYA'];
 
+const SORT_VALUE = {
+  name: () => 0,
+  pcs: (g) => g.totalPcs,
+  qty: (g) => g.mainQty || g.qty,
+  resi: (g) => g.labels.length,
+};
+
 export function groupLabels(labels, opts = {}) {
-  const { byCourier = true, ignoreGift = false } = opts;
+  const { byCourier = true, ignoreGift = false, sortBy = 'name' } = opts;
+  const sortValue = SORT_VALUE[sortBy] || SORT_VALUE.name;
   const rank = (c) => { const i = COURIER_ORDER.indexOf(c); return i < 0 ? 99 : i; };
   const groups = new Map();
   for (const l of labels) {
@@ -419,10 +429,19 @@ export function groupLabels(labels, opts = {}) {
     groups.get(key).labels.push(l);
   }
   const arr = [...groups.values()];
+  // Total pcs satu barang mencakup semua qty dan pesanan campuran, supaya sama dengan tab Total barang
+  const pcsKey = (courier, name) => `${byCourier ? courier : ''}|${normName(name)}`;
+  const itemPcs = new Map();
+  for (const l of labels) for (const i of l.items) {
+    const k = pcsKey(l.courier, i.name);
+    itemPcs.set(k, (itemPcs.get(k) || 0) + i.qty);
+  }
+  for (const g of arr) g.totalPcs = g.mixed ? g.mainQty * g.labels.length : itemPcs.get(pcsKey(g.courier, g.mainKey)) || 0;
   arr.sort((a, b) =>
     (byCourier ? rank(a.courier) - rank(b.courier) : 0) ||
     (a.unreadable - b.unreadable) ||
     (a.mixed - b.mixed) ||
+    sortValue(b) - sortValue(a) ||
     a.mainKey.localeCompare(b.mainKey) ||
     a.mainQty - b.mainQty ||
     a.qty - b.qty ||

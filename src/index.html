@@ -57,7 +57,7 @@
       <div id="startError" class="inline-error" role="alert" hidden></div>
     </div>
     <dl class="rules">
-      <div><dt>Urutan</dt><dd>Ekspedisi, lalu nama barang A sampai Z, lalu qty.</dd></div>
+      <div><dt>Urutan</dt><dd>Ekspedisi, lalu nama barang A sampai Z, lalu qty. Setelah file dimuat, urutannya bisa diganti ke yang terbanyak dulu.</dd></div>
       <div><dt>Qty</dt><dd>Qty 1 dan qty 2 ke atas selalu jadi kelompok sendiri, tidak pernah digabung.</dd></div>
       <div><dt>Resi terpotong</dt><dd>Halaman tanpa nomor resi, termasuk yang kosong, tetap ikut ke resi sebelumnya.</dd></div>
     </dl>
@@ -76,6 +76,16 @@
 
       <section class="block" aria-labelledby="optTitle">
         <h2 id="optTitle">Pengaturan urutan</h2>
+        <div class="field">
+          <label for="optSort">Urutkan kelompok menurut</label>
+          <select id="optSort" aria-describedby="optSortHint">
+            <option value="name">Nama barang A sampai Z</option>
+            <option value="pcs">Total pcs barang terbanyak</option>
+            <option value="qty">Qty per resi terbanyak</option>
+            <option value="resi">Jumlah resi terbanyak</option>
+          </select>
+          <p id="optSortHint" class="hint"></p>
+        </div>
         <label class="check"><input type="checkbox" id="optCourier" checked><span>Pisahkan per ekspedisi</span></label>
         <label class="check"><input type="checkbox" id="optGift"><span>Gabungkan pesanan yang bedanya hanya FREE GIFT</span></label>
         <label class="check"><input type="checkbox" id="optSep"><span>Sisipkan halaman pemisah antar kelompok</span></label>

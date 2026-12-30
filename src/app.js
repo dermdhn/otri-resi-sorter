@@ -152,8 +152,27 @@
   }
 
   function opts() {
-    return { byCourier: $('optCourier').checked, ignoreGift: $('optGift').checked, separators: $('optSep').checked };
+    return { byCourier: $('optCourier').checked, ignoreGift: $('optGift').checked, separators: $('optSep').checked, sortBy: $('optSort').value };
   }
+
+  const SORT_KEY = 'sortir-resi-urutan';
+  const SORT_HINT = {
+    name: 'Barang yang sama diurutkan dari qty terkecil.',
+    pcs: 'Barang dengan total pcs terbesar dicetak lebih dulu. Pesanan campuran tetap di akhir.',
+    qty: 'Resi dengan isi terbanyak dicetak lebih dulu. Pesanan campuran tetap di akhir.',
+    resi: 'Kelompok dengan resi terbanyak dicetak lebih dulu. Pesanan campuran tetap di akhir.',
+  };
+  const showSortHint = () => { $('optSortHint').textContent = SORT_HINT[$('optSort').value]; };
+  try {
+    const saved = localStorage.getItem(SORT_KEY);
+    if (Object.hasOwn(SORT_HINT, saved)) $('optSort').value = saved;
+  } catch (e) { /* penyimpanan diblokir: pakai urutan bawaan */ }
+  showSortHint();
+  $('optSort').addEventListener('change', () => {
+    try { localStorage.setItem(SORT_KEY, $('optSort').value); } catch (e) { /* pilihan hanya berlaku untuk sesi ini */ }
+    showSortHint();
+    regroup();
+  });
   const activeLabels = () => state.labels.filter((l) => state.courierOn[l.courier] !== false && state.pickOn[pickKey(l)] !== false);
   const needsCheck = (l) => l.warnings.length > 0 || !!l.printedBefore || l.dupCount > 1;
 
@@ -325,7 +344,8 @@
   function groupRow(g, byCourier) {
     const idx = state.groups.indexOf(g) + 1;
     const gifts = g.items.filter((i) => i.gift);
-    const extra = gifts.map((i) => `<span class="gift">+ FREE GIFT</span>${esc(giftName(i.name))} ×${i.qty}`).join('<br>');
+    const extra = gifts.map((i) => `<span class="gift">+ FREE GIFT</span>${esc(giftName(i.name))} ×${i.qty}`).concat(
+      opts().sortBy === 'pcs' && !g.unreadable ? [`Total ${fmt(g.totalPcs)} pcs`] : []).join('<br>');
     const multi = qtyOf(g) > 1;
     const courier = !byCourier ? `<span class="g-courier">${esc(COURIER_LABEL[g.labels[0].courier])}</span>` : '';
     return `<details class="grp"><summary>

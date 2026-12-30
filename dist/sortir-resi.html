@@ -164,6 +164,11 @@ body.on-start .skip { display: none; }
 .icon-btn:hover { border-color: var(--line-ctrl); color: var(--text); background: var(--surface-2); }
 .icon-btn:active { background: var(--line); }
 
+.field { padding-bottom: 12px; font-size: 14px; }
+.field label { display: block; margin-bottom: 6px; color: var(--muted); }
+.field select { font: inherit; width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line-ctrl); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.field select:hover { background: var(--surface-2); border-color: var(--text); }
+.hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; font-size: 14px; border-top: 1px solid var(--line); }
 .block h2 + .check { border-top: 0; }
 .check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--brand); flex: none; cursor: pointer; }
@@ -395,7 +400,7 @@ body.dragging.on-start .drop-hint { display: none; }
       <div id="startError" class="inline-error" role="alert" hidden></div>
     </div>
     <dl class="rules">
-      <div><dt>Urutan</dt><dd>Ekspedisi, lalu nama barang A sampai Z, lalu qty.</dd></div>
+      <div><dt>Urutan</dt><dd>Ekspedisi, lalu nama barang A sampai Z, lalu qty. Setelah file dimuat, urutannya bisa diganti ke yang terbanyak dulu.</dd></div>
       <div><dt>Qty</dt><dd>Qty 1 dan qty 2 ke atas selalu jadi kelompok sendiri, tidak pernah digabung.</dd></div>
       <div><dt>Resi terpotong</dt><dd>Halaman tanpa nomor resi, termasuk yang kosong, tetap ikut ke resi sebelumnya.</dd></div>
     </dl>
@@ -414,6 +419,16 @@ body.dragging.on-start .drop-hint { display: none; }
 
       <section class="block" aria-labelledby="optTitle">
         <h2 id="optTitle">Pengaturan urutan</h2>
+        <div class="field">
+          <label for="optSort">Urutkan kelompok menurut</label>
+          <select id="optSort" aria-describedby="optSortHint">
+            <option value="name">Nama barang A sampai Z</option>
+            <option value="pcs">Total pcs barang terbanyak</option>
+            <option value="qty">Qty per resi terbanyak</option>
+            <option value="resi">Jumlah resi terbanyak</option>
+          </select>
+          <p id="optSortHint" class="hint"></p>
+        </div>
         <label class="check"><input type="checkbox" id="optCourier" checked><span>Pisahkan per ekspedisi</span></label>
         <label class="check"><input type="checkbox" id="optGift"><span>Gabungkan pesanan yang bedanya hanya FREE GIFT</span></label>
         <label class="check"><input type="checkbox" id="optSep"><span>Sisipkan halaman pemisah antar kelompok</span></label>
@@ -935,11 +950,21 @@ function finalizeLabel(l) {
  * Qty berbeda SELALU jadi grup sendiri (qty 1 tidak digabung dengan qty 2, 3, 4, ...).
  * opts.byCourier  : kelompokkan per ekspedisi lebih dulu
  * opts.ignoreGift : abaikan item FREE GIFT saat menentukan grup
+ * opts.sortBy     : 'name' (A sampai Z), atau terbanyak dulu menurut 'pcs' (total pcs barang),
+ *                   'qty' (qty per resi), 'resi' (jumlah resi). Nilai seri kembali ke urutan nama.
  */
 const COURIER_ORDER = ['SPX', 'J&T', 'SiCepat', 'LAINNYA'];
 
+const SORT_VALUE = {
+  name: () => 0,
+  pcs: (g) => g.totalPcs,
+  qty: (g) => g.mainQty || g.qty,
+  resi: (g) => g.labels.length,
+};
+
 function groupLabels(labels, opts = {}) {
-  const { byCourier = true, ignoreGift = false } = opts;
+  const { byCourier = true, ignoreGift = false, sortBy = 'name' } = opts;
+  const sortValue = SORT_VALUE[sortBy] || SORT_VALUE.name;
   const rank = (c) => { const i = COURIER_ORDER.indexOf(c); return i < 0 ? 99 : i; };
   const groups = new Map();
   for (const l of labels) {
@@ -978,10 +1003,19 @@ function groupLabels(labels, opts = {}) {
     groups.get(key).labels.push(l);
   }
   const arr = [...groups.values()];
+  // Total pcs satu barang mencakup semua qty dan pesanan campuran, supaya sama dengan tab Total barang
+  const pcsKey = (courier, name) => `${byCourier ? courier : ''}|${normName(name)}`;
+  const itemPcs = new Map();
+  for (const l of labels) for (const i of l.items) {
+    const k = pcsKey(l.courier, i.name);
+    itemPcs.set(k, (itemPcs.get(k) || 0) + i.qty);
+  }
+  for (const g of arr) g.totalPcs = g.mixed ? g.mainQty * g.labels.length : itemPcs.get(pcsKey(g.courier, g.mainKey)) || 0;
   arr.sort((a, b) =>
     (byCourier ? rank(a.courier) - rank(b.courier) : 0) ||
     (a.unreadable - b.unreadable) ||
     (a.mixed - b.mixed) ||
+    sortValue(b) - sortValue(a) ||
     a.mainKey.localeCompare(b.mainKey) ||
     a.mainQty - b.mainQty ||
     a.qty - b.qty ||
@@ -1156,8 +1190,27 @@ function productSummary(labels) {
   }
 
   function opts() {
-    return { byCourier: $('optCourier').checked, ignoreGift: $('optGift').checked, separators: $('optSep').checked };
+    return { byCourier: $('optCourier').checked, ignoreGift: $('optGift').checked, separators: $('optSep').checked, sortBy: $('optSort').value };
   }
+
+  const SORT_KEY = 'sortir-resi-urutan';
+  const SORT_HINT = {
+    name: 'Barang yang sama diurutkan dari qty terkecil.',
+    pcs: 'Barang dengan total pcs terbesar dicetak lebih dulu. Pesanan campuran tetap di akhir.',
+    qty: 'Resi dengan isi terbanyak dicetak lebih dulu. Pesanan campuran tetap di akhir.',
+    resi: 'Kelompok dengan resi terbanyak dicetak lebih dulu. Pesanan campuran tetap di akhir.',
+  };
+  const showSortHint = () => { $('optSortHint').textContent = SORT_HINT[$('optSort').value]; };
+  try {
+    const saved = localStorage.getItem(SORT_KEY);
+    if (Object.hasOwn(SORT_HINT, saved)) $('optSort').value = saved;
+  } catch (e) { /* penyimpanan diblokir: pakai urutan bawaan */ }
+  showSortHint();
+  $('optSort').addEventListener('change', () => {
+    try { localStorage.setItem(SORT_KEY, $('optSort').value); } catch (e) { /* pilihan hanya berlaku untuk sesi ini */ }
+    showSortHint();
+    regroup();
+  });
   const activeLabels = () => state.labels.filter((l) => state.courierOn[l.courier] !== false && state.pickOn[pickKey(l)] !== false);
   const needsCheck = (l) => l.warnings.length > 0 || !!l.printedBefore || l.dupCount > 1;
 
@@ -1329,7 +1382,8 @@ function productSummary(labels) {
   function groupRow(g, byCourier) {
     const idx = state.groups.indexOf(g) + 1;
     const gifts = g.items.filter((i) => i.gift);
-    const extra = gifts.map((i) => `<span class="gift">+ FREE GIFT</span>${esc(giftName(i.name))} ×${i.qty}`).join('<br>');
+    const extra = gifts.map((i) => `<span class="gift">+ FREE GIFT</span>${esc(giftName(i.name))} ×${i.qty}`).concat(
+      opts().sortBy === 'pcs' && !g.unreadable ? [`Total ${fmt(g.totalPcs)} pcs`] : []).join('<br>');
     const multi = qtyOf(g) > 1;
     const courier = !byCourier ? `<span class="g-courier">${esc(COURIER_LABEL[g.labels[0].courier])}</span>` : '';
     return `<details class="grp"><summary>

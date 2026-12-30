@@ -23,6 +23,11 @@ Tombol **Mode gelap** di kanan atas mengganti tema, dan pilihannya diingat di br
 ## Aturan urutan
 - Ekspedisi (SPX, lalu J&T, lalu SiCepat), bisa dimatikan lewat "Pisahkan per ekspedisi".
 - Nama barang (A sampai Z), lalu qty barang. Qty 1, 2, 3, 4, dan seterusnya selalu jadi kelompok terpisah.
+- Pilihan "Urutkan kelompok menurut" mengganti urutan nama menjadi terbanyak dulu, dan diingat di browser itu:
+  - Total pcs barang: jumlah pcs satu barang di semua resi yang dicetak, dihitung per ekspedisi kalau
+    "Pisahkan per ekspedisi" dicentang. Semua qty dari barang yang sama tetap berdekatan.
+  - Qty per resi: resi dengan isi terbanyak lebih dulu.
+  - Jumlah resi: kelompok dengan resi terbanyak lebih dulu.
 - Pesanan yang sama tapi dengan FREE GIFT dipisah dari yang tanpa FREE GIFT. Untuk menggabungkannya,
   centang "Gabungkan pesanan yang bedanya hanya FREE GIFT".
 - Pesanan campuran (lebih dari satu jenis barang) diletakkan di akhir tiap ekspedisi.
@@ -58,6 +63,7 @@ npm install
 npm run build      # menghasilkan dist/sortir-resi.html (satu file mandiri)
 npm test -- <file.pdf ...>
 node test/synthetic.mjs <file.pdf>   # uji resi terpotong + halaman kosong
+node test/urutan.mjs                 # uji pilihan urutan kelompok, tanpa PDF
 ```
 Kode: `src/parser.js` (membaca dan mengelompokkan resi), `src/app.js` (antarmuka), `src/index.html`, `src/style.css`.
 Library: pdf.js 3.11 (membaca teks PDF) dan pdf-lib 1.17 (menyusun PDF hasil), di-inline ke dalam file HTML.

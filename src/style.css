@@ -150,6 +150,11 @@ body.on-start .skip { display: none; }
 .icon-btn:hover { border-color: var(--line-ctrl); color: var(--text); background: var(--surface-2); }
 .icon-btn:active { background: var(--line); }
 
+.field { padding-bottom: 12px; font-size: 14px; }
+.field label { display: block; margin-bottom: 6px; color: var(--muted); }
+.field select { font: inherit; width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line-ctrl); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.field select:hover { background: var(--surface-2); border-color: var(--text); }
+.hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; font-size: 14px; border-top: 1px solid var(--line); }
 .block h2 + .check { border-top: 0; }
 .check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--brand); flex: none; cursor: pointer; }
